@@ -48,8 +48,10 @@ For Arch Linux, the likely build toolchain and development packages are:
 ```bash
 sudo pacman -Syu --needed \
   base-devel cmake ninja pkgconf openssl wayland wayland-protocols \
-  libdrm pipewire libei libxkbcommon systemd
+  libdrm pipewire libei libxkbcommon systemd pam
 ```
+
+The host also needs the PAM headers (`security/pam_appl.h`): the `pam` package on Arch, `libpam0g-dev` on Debian and Ubuntu.
 
 Arch Linux is a rolling-release distribution. Use a full system upgrade (`-Syu`) when installing or updating these packages so PipeWire components and their version-pinned plugins remain in sync. Review the proposed transaction before accepting it; do not force package replacement or use `--nodeps` to bypass a version conflict. Some platform features are discovered optionally by CMake. Consult the upstream Linux build documentation if configure reports an additional missing development package.
 
