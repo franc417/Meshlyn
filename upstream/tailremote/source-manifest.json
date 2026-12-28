@@ -1,0 +1,1215 @@
+{
+  "upstream_repository": "https://github.com/LewisOrton/tailremote",
+  "archive_root": "tailremote-main/",
+  "archive_sha256": "e0b4a1d4a879184103ce39eb48be468c9cdb15d96ed33d9abf7bc5813c9748c5",
+  "components": [
+    "linux/",
+    "tailrtc/",
+    "shared/",
+    "web/"
+  ],
+  "upstream_commit_sha": null,
+  "note": "The supplied ZIP lacks Git metadata; pin the exact matching upstream commit before release.",
+  "files": [
+    {
+      "path": "upstream/tailremote/linux/CMakeLists.txt",
+      "sha256": "4b3dba9c41c38f292b6027a784db89b7b833b6c08f1d0f1cfadf857c36846dda"
+    },
+    {
+      "path": "upstream/tailremote/linux/README.md",
+      "sha256": "61dc7311708f77f588073f08274bef7827c76fdd438fdbc8b673103a3862d070"
+    },
+    {
+      "path": "upstream/tailremote/linux/include/tr_audio.h",
+      "sha256": "a43003b6c716d09c6781d4547ed0b4fb5f067f79fdc25da64ad59e82edd90ac4"
+    },
+    {
+      "path": "upstream/tailremote/linux/include/tr_capture.h",
+      "sha256": "f67f582168dd361628c4ed904fbc99881383cdf1365d1d98c346da184e3bc233"
+    },
+    {
+      "path": "upstream/tailremote/linux/include/tr_encoder.h",
+      "sha256": "200293078f7c3bb40fc1c3ab77407fdf04d52599152df46e40c6737e2d7f6c70"
+    },
+    {
+      "path": "upstream/tailremote/linux/include/tr_input.h",
+      "sha256": "def9bac8d3d57dd97040a89992f5bb4254a2414071d9e89a743f1d3113bdb566"
+    },
+    {
+      "path": "upstream/tailremote/linux/include/tr_input_keymap.h",
+      "sha256": "45dbb63d613c36d2ab2bce721be2b331d472adaacb009c03cbc3abb25a444af4"
+    },
+    {
+      "path": "upstream/tailremote/linux/include/tr_omarchy.h",
+      "sha256": "590685aa3ce1ff4f214f565d3517b70248c19d608328a07df0697ac1092ef1ea"
+    },
+    {
+      "path": "upstream/tailremote/linux/include/tr_proc.h",
+      "sha256": "bfaf0501871f50150ffc8f8cada173fb6134f8ce47ce2401a301a78a5b4ecb86"
+    },
+    {
+      "path": "upstream/tailremote/linux/include/tr_wayland_dnd.h",
+      "sha256": "7a702ee0829c5d553a72cfa6cf9914f8b2fcc57605c0a02993740dede8ff9117"
+    },
+    {
+      "path": "upstream/tailremote/linux/packaging/arch/PKGBUILD",
+      "sha256": "e90ebb83f55952df10b0caf3faa7cd3b45cf8cabfece0820ac4d23b8cfdfddb3"
+    },
+    {
+      "path": "upstream/tailremote/linux/packaging/arch/tailremote.install",
+      "sha256": "91c5b3e0b2c0b3d6ce5892f97d398deb99b74eeea1920af7e4cea89f62365088"
+    },
+    {
+      "path": "upstream/tailremote/linux/packaging/deb/build-deb.sh",
+      "sha256": "078bd13c5c12ebda40b16831876291d44060564efd3f4f29fe184565f21d0bc0"
+    },
+    {
+      "path": "upstream/tailremote/linux/packaging/tailremote-host.service",
+      "sha256": "f0ca1c5976d7f16d40b13bf4097427d45226bddcc0a2fa2b03a663aec8925d85"
+    },
+    {
+      "path": "upstream/tailremote/linux/packaging/tailremote.desktop",
+      "sha256": "f17cbf0445812c3057d6d69df838c33bde617044e2a7b898173d884e197d2a72"
+    },
+    {
+      "path": "upstream/tailremote/linux/packaging/waybar-tailremote.sh",
+      "sha256": "0569c499a5fcff22bc4ea06fe69bcbd5cad6b67b509bb7e260689f3b05131a26"
+    },
+    {
+      "path": "upstream/tailremote/linux/protocols/virtual-keyboard-unstable-v1.xml",
+      "sha256": "b4898f92c27db08c75bb82e9eeec5b179b80a4d6aeb34c26da60b485fca9c450"
+    },
+    {
+      "path": "upstream/tailremote/linux/protocols/wlr-layer-shell-unstable-v1.xml",
+      "sha256": "887a96c9e7331e9ae55822510648b4aa5555c5e39a4f3ea39956c163ddc03059"
+    },
+    {
+      "path": "upstream/tailremote/linux/protocols/wlr-screencopy-unstable-v1.xml",
+      "sha256": "131b8f9b4aad0c8a9cf705e90d2a1511a5ca0c477637fd3400cf1cc4fa963fb8"
+    },
+    {
+      "path": "upstream/tailremote/linux/protocols/wlr-virtual-pointer-unstable-v1.xml",
+      "sha256": "3ff6d540be0bc5228195bf072bde42117ea17945a5c2061add5d3cf97d6bb524"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/cursor/tr_cursor_theme.c",
+      "sha256": "918017fa864b833e716862a27631a14cfce4de4879323c798fcd345a4e18e9cd"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/drm/tr_capture_hdr_display.c",
+      "sha256": "fee3f6234dd94c831bf6257bdd2e4196e9c0a04f878405b26d988a81f174813e"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/drm/tr_capture_hdr_display.h",
+      "sha256": "26ba43aff6a2bb669b17491b9c3301c2d5abf638f59ae01c03412b673860b4c7"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/pipewire/tr_capture_hdr.c",
+      "sha256": "7f8745b9070d1933123df8d4521737e31006149aa2642a72d04f9444d04fb4b5"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/pipewire/tr_capture_hdr_cursor.c",
+      "sha256": "ff7b9f7ad6505be94c01b9fabe2e39a229c5b2e3406469df1a1bb95087e90f93"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/portal/tr_portal_gnome.c",
+      "sha256": "a28efe23150bbc9050177f3db687247baa8d1c64571800388a65431d65ecdd24"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/portal/tr_portal_stream_parse.c",
+      "sha256": "72b1924f8732e95ce7725d7dececcad6b64b5d1ed745d65719a1ff3bc9cdc690"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/portal/tr_portal_streams.c",
+      "sha256": "0702ac43f47dae897ecc7ba66aa8ba32e25a1fe9d035f4b02bac7702ca71c29e"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_displays.c",
+      "sha256": "1c2fa6030d2c30d49b2f7173577530585ce0e5c4ab7cd4850c2fa446ec6cf6c4"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_hypr.c",
+      "sha256": "3adc5e7c7443c401f1dd9b52f00ee497ee631526374d6f5588e3e60485ad6322"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_internal.h",
+      "sha256": "c5a35bdcccd4009d30ce68ea4493662b9981a8bcfc350a6f2a400687f5410569"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_pipewire.c",
+      "sha256": "b83a26bb89b823ffd4bcf1001357e4d34d650e8b469b0bf497280f96a1a57885"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_pipewire.h",
+      "sha256": "9eb4ea1a357545f34ab0076aa6cdc920fd5f8144ca5295dff5dca1c402522232"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_pipewire_cursor.c",
+      "sha256": "c7d9c0fa010c5f35229da7b9fb55c155b46c5fab79413e3d5d66a53af8c863bc"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_pipewire_internal.h",
+      "sha256": "f50f1606a89c580564685cf930b83a6eb7073401b2c5380af3f23ad27284a6c9"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_pipewire_shape.c",
+      "sha256": "5929fa2adcc80f0f4d27788d5d5b8e1c28317445280b9350942ea91777656802"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_sway.c",
+      "sha256": "ff51463de8b7b43cfe390fac105d75b474aa58ab1708d693f580700d74f86ab2"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_wayland.c",
+      "sha256": "459a77d15bab443e2f13af074365a9543e90e20d74b5a36ac5c271588c86e2a1"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_capture_wayland_dmabuf.c",
+      "sha256": "bd5e9cddb50297c20e6803be85e8b11f600ec76e7db707534eb8488676c9d865"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_cursor_hash.c",
+      "sha256": "0e333a1b78c9c5a3ce3559764e9f9b5ba9d5e1fd766654777e962e2e68d25224"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_cursor_hash.h",
+      "sha256": "36fba583a3b667791d10d7f64d7d2ecd42f7fedb28f62fce8fa3fee3f125e18d"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_portal_dbus_input.c",
+      "sha256": "79349159a4a9e6d89727bfce9ef0776d1c9ea359fae58c5e785431b84bd207af"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_portal_eis.c",
+      "sha256": "6f620b293d0373cce19abbe01453de232cc168785bfde97d3c4dd9a4cf985083"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_portal_internal.h",
+      "sha256": "b72ca815da5b5b40d260b0c7278c349e268d8d2cb7af2fd7ed5d9854f41da5d1"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_portal_monitor.c",
+      "sha256": "a87c71d9e669b97adb51c236adf1565bc786134c9dcb40fdf28d2d6fc4ae3b21"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_portal_session.c",
+      "sha256": "f4e346c0d0be97a2eb48209dfc8ed771a9e823652c3e74909422d164b13e4cb7"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_portal_session.h",
+      "sha256": "cf0f52d4015f2998b866092d0ada229447528cdbd60407a066b6c5a3ea549aa5"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/capture/tr_portal_virtual.c",
+      "sha256": "914508d5dfdbae5ebe197e98325fbd31cdcc9aeea325b549f76a82d0be8124d5"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/cli/tr_cli.h",
+      "sha256": "c8ce69c7aedc409c7dbe32636d58028dbe85ff337ba9ae062afed36072971f45"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/cli/tr_cli_direct_wake.c",
+      "sha256": "5c1574284f867d32acd52626dc5642daa9f5802bdf37fcc0c3fa9ed74ad0c03b"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/cli/tr_cli_http.c",
+      "sha256": "d6e66d4198773ebe770712d03365fc28257583b02f9cab4ee0df3c72a9f149a9"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/cli/tr_cli_service.c",
+      "sha256": "63e85d1e8b1058900ceb3d4d1027c42b2a8fa26cee271b18a798f1d98dde2046"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_encoder.c",
+      "sha256": "e0c4c82a7efa94b07f088d47a170671f57be4a47a48a58b2d5ae3d9798fa64d2"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_encoder_nvenc.c",
+      "sha256": "83e0f7fa3663e07009ce1fb4e482b606c6ea6af398a31d542427d8e64c388335"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_encoder_nvenc_internal.h",
+      "sha256": "96b6f56c7545816a9a44a15bcd60d4e7ddcd2a0c59b99f3c849abe30d79c46a3"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_encoder_nvenc_probe.c",
+      "sha256": "08110f1cad1e3c82ca1da64b1f720f473c38ca00e371b95884172e111ee95945"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_encoder_sw.c",
+      "sha256": "c7af38e9e4334eab49a608e7d64d8ed7b8c6f3a2a6983120c3c12a88ecf36a89"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_encoder_vaapi.c",
+      "sha256": "cf03001dfac1e3f0b654810726ec2eb1cbc398e42449c5376c819afbbfd3d162"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_hdr10.h",
+      "sha256": "af37ce9abb5dbd8bd1fff2b2c41e9184f14d004051ef329a6e880df6dc8cc339"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_nvenc_abi.h",
+      "sha256": "6dca011775072fbea53ee24c92fa1aec0e6557f2701796979e82dcc2a7717e19"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_nvenc_scale.c",
+      "sha256": "303bfcfb234ab5b63babbc5ddec7d126ce2e5fba077534b5931473705aee0714"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_sw_abi.h",
+      "sha256": "09aeb7acca94b16ef6dacb47646747bace324be396c31df30f926b9c6c72fd75"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_sw_csc.c",
+      "sha256": "57ffaad1dff5685d296161fa5699b1264d2d59bb36ab28b783709c04a75c2e35"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_vaapi_abi.h",
+      "sha256": "45e9e2644686b16c57a725c79383c70074b3c292010497993fb63e3d6fb5e3f2"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_vaapi_abi_vpp.h",
+      "sha256": "428cf645af84c806aa48ee8952d4a790d106306523d2dbaf4a58fd14014d42c6"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_vaapi_bitstream.c",
+      "sha256": "5db112d60e022651aad1e50385f9411fae4e8d35716562e86a44f6d8822a5bd9"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_vaapi_buffers.c",
+      "sha256": "957a8488811fb54451934a3897f637f1a53f613e932867b41875069a7cfd2262"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_vaapi_device.c",
+      "sha256": "12efffcd6e0dbeb1d2fc65b2d49423c511fe08286322aa970cf784e4645de3ec"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_vaapi_internal.h",
+      "sha256": "5f98ee05b0c81fbdbb45cf0ef93d79550e29a7a0413c230af205cc06d18d914a"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/encoder/tr_vaapi_upload.c",
+      "sha256": "535c446256dcca31fe06296fe71f656d451fefe9085346dde72fed0a5b40c087"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/focus/tr_host_focus.c",
+      "sha256": "4f6f8b8b67433136e30040a6b12afacf954638ef169e06273988868c5204a826"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/media/tr_host_startup.c",
+      "sha256": "3a54365b97c3531f5468faa25c25660e4eb4428012525885c8d9f17c189b8afd"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_capture_fit.h",
+      "sha256": "6829e85553a47242bf2ee6eb58b4d760f2d7edad9ea523b3c010262234676744"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host.c",
+      "sha256": "6b1d202070f55b6cd1a0ce0898aa489d13b111a6028850cb1a172f21085773d9"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host.h",
+      "sha256": "9d1fd9d7b24f00ba7d431aa8c493d258e80488dad11db4693a77c8c118df9223"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_display.c",
+      "sha256": "e089315e28db46c1bcb9972618256528438c7dd5e47a05aec4b1750336c36c82"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_http.c",
+      "sha256": "0f022fe27efbc08809b959d14384080bfa8c785e4c8688f9de5e406c5e32cf20"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_internal.h",
+      "sha256": "fdba92d74cd55e81a633681ec90fa8c98d1b583d41d0f7c79ef7689530b0c9ec"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_lock.c",
+      "sha256": "d274b88a6fb739a74c123f0399f3b8bf3542cf70255857cb801e7b71beb3d543"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_media.c",
+      "sha256": "0b8fb8bb873e587a0f87b9db8358086ab1f7aca52b99046b06f72c11c8116e8e"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_offer.c",
+      "sha256": "f2911eadd7620a75c85745a3a5b6ec6fe1b76c6c162c7197509006bdeca3db84"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_peers.c",
+      "sha256": "1246afdf7c5021e9a239575a78d4d7d0bcddae35561a3a3ae3100aed829d8e26"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_sessions.c",
+      "sha256": "5aea0d6aa084c2f2c6ce8f6f26125e6f60fa59d8ee264a011a29ccfc235fb573"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_status.c",
+      "sha256": "b7a66149372e68778399b69fed70892d751834a39b42d12149ecc877f3b0c0ea"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_tailscale.c",
+      "sha256": "1fb1ad163e7336368d9b0ddedbffa2f723f7bc936e45dccaa02ece8a388385f6"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_host_transfer.c",
+      "sha256": "a7bea7a1057c4b5c0e1ddadd57afcc81f09f85f8e8045ccf914d2ea3d36c87bc"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_serve_error_log.h",
+      "sha256": "41ae77a220a31542058c3a48abfcbb05cf7b9fd0a1694c88dbc7bb278f29a888"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_tailscale_proxy_peer.c",
+      "sha256": "27662c60970be93b02417701ea26d9cbab55f3afd0e97daee30793d414130eec"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_tailscale_proxy_peer.h",
+      "sha256": "c7def227411ea43f5a11ecf742ed7be843427c5c734998e13687d822225a0320"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_update.c",
+      "sha256": "e59bed095592580f464e56e31cfd2011b91ba959138a49531337d32bfc6dc01e"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_update.h",
+      "sha256": "1442346f8954bc2ceb17ad6901840e761ea125d9c92fbf55575178909d1a2516"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/host/tr_vdisp_state.h",
+      "sha256": "4b7289b826ca42e94bf8f959cff99bfce692911f82abf0fc8da40f8fe8702c16"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/input/tr_input_hypr.c",
+      "sha256": "e37bdfd8fa5f70689572089ad29438cffe9f866aef8033052f8c679428333ef7"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/input/tr_input_hypr.h",
+      "sha256": "ffb3d8977c78ff6f711a8ce7f92789d90e37a626689b9e2c0e106af33a36ae47"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/input/tr_input_outputs.c",
+      "sha256": "a0d673763d2ea623b30f883605a562d4308f05decc4101830c288093f5e071ef"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/input/tr_input_portal.c",
+      "sha256": "72244778c57f44fe4f2f40a5b75c072378d259715f7e4657ea3c0acc3669c238"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/input/tr_input_portal.h",
+      "sha256": "228fb9922cd9fe6de08130e12419dc11d02e694dba51b2ee47276013bc6970a9"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/input/tr_input_xkb.c",
+      "sha256": "798768d7e16d9922b0a8cf80429f664d057fa2a7538c14cad956435de81d72da"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/input/tr_input_xkb.h",
+      "sha256": "ee4d7a83e0dc51292df80d7a139bdda2e165dd24c82d9844af66810fc79d047d"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/input/tr_stylus_uinput.c",
+      "sha256": "ec52117b39d0d4ea3292213871e2d730ce6575db41ad515ad066ad5b0310144a"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/input/tr_stylus_uinput.h",
+      "sha256": "d9041c2dd2aba951367732334ddf036fdb57dc621fcfe855c45eb874679846c6"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/input/tr_xkb_abi.h",
+      "sha256": "f7988d37dc1c2aac77f0e02d5d5729c71b4ed486ef3679a93ce050c60b843350"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/main.c",
+      "sha256": "25ba20f1318a936e49461994ec8b96576498237e2f56bce8e0d6dbd899b1e7da"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/mdns/tr_mdns.c",
+      "sha256": "d2ddb4ac3f1660b4aee685e44d728187c30b6d95155e4331e877a75af9e7f7db"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/mdns/tr_mdns.h",
+      "sha256": "74c5489a4a315175dc7276267caf4bb8fea937742b8f50891b4ae21782e3c7b7"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel.h",
+      "sha256": "54f15d1eded07cc824318d615cfbb856a10e01fb8b40b7ec0ab3483eee7cf93a"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_actions.c",
+      "sha256": "16a042b8520b1db93c0d7fd75352665d3985c0901e7586ac35f0cafdd4eafb31"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_browser.c",
+      "sha256": "ecfb71a9f74984b1d19019d149eb4863306a9b53a09e0eabbbd0b9ea6ca0079a"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_browser.h",
+      "sha256": "417fc8352dfea7f4e6994881ccfd42e6cdfee5f4e33500d5adf8877726cb2321"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_draw.c",
+      "sha256": "4263c1ea9f006530d944939a5170c076c618ad22c03c34fed551711bc8ff3ff1"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_events.c",
+      "sha256": "f2bfc174c5b4e2918ca5393cc339f644c4f41fac04db5c05692783e6cf231a41"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_internal.h",
+      "sha256": "8836e473673cd85ba169dfe0b6c0fd21152b072ccd99bdefbaaf8a12d1384024"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_layout.c",
+      "sha256": "5eb876ea8a7e1456e108849a39f0cd83dc3f94dfdf2c37811a6274427b9bf40b"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_peer_actions.c",
+      "sha256": "dc2cd1f4483491ec74363ee6159f9f35f8d9d0d03ab1b55f07bc2b4cbd99e1a9"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_peer_actions.h",
+      "sha256": "adfedc20fdf0c3f72c47431efc493cfe28943afdbb44c8d446d0e88567b5f0fd"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_peers.c",
+      "sha256": "580e17aa252af2f2d1d5db389a1218613a3a97e9d1a72b56062e410a9add3fa8"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_render.c",
+      "sha256": "8b836c7380e8c1b99617c164591800185768d7c55e95bc17929ee778ea23f594"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_runtime.c",
+      "sha256": "51ccfb81aa8971ba0aa153eeb6bf9bb49f09a8517b1b6140406c825254ae607e"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_state.c",
+      "sha256": "73c365760e0c63594884d6fe3c5b4a11b5113c3cf0f898ed926b35f0e3245ba6"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_state.h",
+      "sha256": "aeafc9fa78cc89e8d8d12b6c773f5e62d929a3285529d0cf1a485380a220b076"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_theme.c",
+      "sha256": "6ac0c6e4aeca319b2a29a08a455f1e906daa61286673ef7dc224933be694d65a"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_theme.h",
+      "sha256": "464ed12446a7f8148365dfb0f0b75ed157b6d7a8569174911f04a9cee1aec9d1"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_update_sheet.c",
+      "sha256": "60c1200d608bd9774153768ae8b0ac17fc832f93b0aa080c5dac353a7e5bde87"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_view.h",
+      "sha256": "44c0dffc7a41c01af4dec8cce66a0ad477956045977c37796e761f43d783558a"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/panel/tr_panel_wayland.c",
+      "sha256": "60d46febe44467373425e0257d9784131f2140726da7c2d23c2aeea79f9f259b"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tailhttp/tailhttp.c",
+      "sha256": "6d205168a0552d47ccd792a22a78d589a1f7a992ee5437cf6d6dd1678d82108a"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tailhttp/tailhttp.h",
+      "sha256": "5b894ce4696daac13bccc7e7418f9dd4f63059b84dd4634b0bb7dae76d6a8443"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tailhttp/tailhttp_internal.h",
+      "sha256": "3a6510f4162af9aa86c14517f054dd5618d6753b52843fe81b6fe41785e5ddcc"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tailhttp/tailhttp_request.c",
+      "sha256": "4df00f50aeab6bf1f0980216d30d6f6d8bad8f88921ff002580afda57282c678"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tailhttp/tailhttp_request_internal.h",
+      "sha256": "f607e92d7b2f4adca13a782166847140361e3159603e479c1a821b4c26294f3f"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tailhttp/tailhttp_response.c",
+      "sha256": "83dd8ecd67a93731e51950c64264840731390a61630e5f2676784a06f7825306"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_audio_pipewire.c",
+      "sha256": "5c4dbb1728265c6bb80f162411a4e9bcf62942a0506673a3a7d09a05993a1cb2"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_clipboard_wayland.c",
+      "sha256": "f4b7633bde018261421fd380a2ecdd0004f977df378ed19429cdc3c77750d191"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_drop_target_geometry.c",
+      "sha256": "24308cda204b0a73386e5e85986ce5dadbdb667808ea06c70739fb24a3a63e00"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_drop_target_hypr.c",
+      "sha256": "1300c1256120a2272aa0008ea713f681474bb828de3d10bb783867ad7b27c73f"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_drop_target_internal.h",
+      "sha256": "7d140af2c5290043b89f74b7f25b97aee46838dcbdf170112f6cea39f1a45ec1"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_input_keyboard.c",
+      "sha256": "08d06eb33b49f7aa1aed363205757e2267eef0ee36011b2c800ac6f34a1daa72"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_input_wayland.c",
+      "sha256": "c9e2a0355dc6dfe5b3f56e1f564df147c3f1754d019e692cc0109580f2ed0924"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_input_wayland_internal.h",
+      "sha256": "a5c1aaaabc26225339cefbd514e4f1187cc6532a1fd84708efc26d44c3822614"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_json.c",
+      "sha256": "b76fd537624cf5f75d2a733f5ee40d586838846deeb8fd511427262d02bf7179"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_json.h",
+      "sha256": "5bee67d85cc5694489ecf7f9ba8e5dab9194dc5057452366138a45d6dee1c548"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_omarchy.c",
+      "sha256": "825bf358e13fa4122efc38a60fd2c3bc6b3a0454af4fd0a3960e3e86fa27d84a"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_proc.c",
+      "sha256": "13b4b6b784dfea28af4daff409e15e146c50d93f967610d8860a142403527789"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_settings.c",
+      "sha256": "51b6e97a5f310cb6a5d99f955e53da431aa31d2d9a9148ed3d9f54cc13667100"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_settings.h",
+      "sha256": "e452db661c56db0e60212f8c85cba0191637525bf5e348e3346e9ef30a7ce73f"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_tailscale.c",
+      "sha256": "ed2f436ba098bd0010d8664975be9e1294f5ac6b423b8b4392d5a3081e05f0e3"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_tailscale.h",
+      "sha256": "5e46482dbfd89b9c1abbe7284c0bd076ce75634f6334583df04baf41d6a87c17"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_wayland_dnd.c",
+      "sha256": "d5092a6ff73eee8c101b9361507b7414b2a728d7ada68bbe75d340e5488b5ead"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_wayland_dnd_internal.h",
+      "sha256": "fa0a5e78ca3f7832c77c8b49e74a97d66bb8be55c1bb7cf43e0b29e8e4b91de3"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/tr_wayland_dnd_protocol.c",
+      "sha256": "7bab99000b4c7030e52e18e0649db8e2ccd8f9fa23f7e32dbb287ecb4d22e84c"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/transfer/tr_transfer.c",
+      "sha256": "0ecfeffa93a5c17aa6bc42fff1281c0bf520b6b09f672944b920faaa9169ffea"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/transfer/tr_transfer.h",
+      "sha256": "30b4e65a8aca6794374dc5445f37f941778bd85799a67469353b2ed305a5770b"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/transfer/tr_transfer_clipboard.c",
+      "sha256": "8d62e308ef9ff7cca98578cfa6772736c11146de6e5f8bedfe5c0ea77ed4204d"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/transfer/tr_transfer_export.c",
+      "sha256": "69893d4032f829223ee9c45c0d47285680bed8fd1dd9c211764e6d48bd5d74da"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/transfer/tr_transfer_internal.h",
+      "sha256": "93f8feb4734442852eb28a1b7eef02aedb028f75ad7a2cbeda38b7c9bddae967"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/util/tr_curl.c",
+      "sha256": "f4f79754cba3b10853374ced22abb09b9ec14bb78cd50d33dc6a533fa51e8456"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/util/tr_curl.h",
+      "sha256": "7e606a8fea8b31d086f96aa791bf5b2d531be4fb5e6c4cf8e03a11f784a32eca"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/util/tr_diag.c",
+      "sha256": "477ab1cb9ce0205f952247fb98901d29a60959dd6d726870ad7ccc4791e4cd1e"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/util/tr_diag.h",
+      "sha256": "71eefbb92c58a110fc2534dd0a94a063dffd23e1982076705810bdd398fa0a05"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/util/tr_hypr.c",
+      "sha256": "032a545ad7631e4e160e7523b7e2401e585c175b17ca942f806c1bf089944259"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/util/tr_hypr.h",
+      "sha256": "73c22dcd9ad1fa074cc09f277b5ed555caa813627c5b36f04f198722c816210c"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/util/tr_proc_internal.h",
+      "sha256": "b344b92fc0b2a71a1652b17e88c3bace68300a4f6f2af06d13a0e438ac65e9f7"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/util/tr_proc_spawn.c",
+      "sha256": "c77988e003da82d66fa7b9c5fec7d1be711dbdd116a09bd7585138bb5d92a15c"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/wol/tr_wol.c",
+      "sha256": "7276ef2e4e2c336e0425837fbebc1458ccc237aba625fcafb5999ed424df80a2"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/wol/tr_wol.h",
+      "sha256": "2cf13022c60167f4f559659a37a9241ad40753166c618195cf22342d1a8819f9"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/wol/tr_wol_cache.c",
+      "sha256": "f8b579807aa3e9c31a2e80fdd27c6f28d5e0a6bbec93b89b0b2ae8125b5554fc"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/wol/tr_wol_internal.h",
+      "sha256": "13264e9125f2001c9b8e83fc985f9c68226355ed8d9fd242f99379e5ceb9d1c1"
+    },
+    {
+      "path": "upstream/tailremote/linux/src/wol/tr_wol_relay.c",
+      "sha256": "8fe9e982836880e2b8f975366b492c33797269742145cc44363df9b0bba5a8c6"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/portal-bus.conf",
+      "sha256": "7a51c86ffdd8849af73304a11bf52774a7576fa242828ee37ddc6cdafcc66756"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/test_cli_subcommands.c",
+      "sha256": "1d8b1547e48d05fab73b33d2ead7c53324f9ac419afc5771d7630aabb0d01cfc"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/test_clipboard_poll.c",
+      "sha256": "93633f7f72b433fbe807a0d01fa086a11aa572dd7e2a0477e8a66c484130b70f"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/test_direct_token_persistence.c",
+      "sha256": "f4f7c200602f07295c9852b5c1dc1b887a3f7e6d62ef70f29bac61d5f571e830"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/test_hdr_cursor.c",
+      "sha256": "1c76410587e13c0ce434c10fdf461ae01d62d5a46d28c9bdf9950652608f6b66"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/test_hdr_negotiation.c",
+      "sha256": "0ce6ffe0fd0935dc07e309c5fb6fe70c809f332d131f7dd446d1d5e26c7989d6"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/test_portal_gnome.c",
+      "sha256": "f0c06e5a1735db4f0e36d9e38786fdca4dbcc06590e820bb98844b3bd45aac89"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/test_portal_streams.c",
+      "sha256": "0a4d0d65c3c70991dc4eb032f13507061fb2a976dd2b3bd82359adea1512df62"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/test_stylus_wire.c",
+      "sha256": "48ffbb31a0d1330dac1ca25d78dec765bee0c6f932229936f788c408680f9879"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/test_update_platform.c",
+      "sha256": "9ab646dd691ebd1d9ed4b16432e5aa35f0232c537ef05f98c681beee992f51b9"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/contracts/test_vaapi_dmabuf_import.c",
+      "sha256": "c035e25e18f41a5fd3df32e2e94dde1efee955ccf680a3b1d429071833195ff6"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/hardware/encode_color.c",
+      "sha256": "3780ab34c52546384d635e5cafb0ed254b6bb5bc069a48e83175f24c1756df26"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/hardware/encoder_contract.py",
+      "sha256": "8fc21ab9955db0fb05875e6173c7242765c5eaeac37f93c6a648c279f7f40b47"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/tailhttp_test_host.c",
+      "sha256": "b23c95e62a49325638d49ad40c3fd73046955e197d8740dded55f669897fba19"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_cursor_hash.c",
+      "sha256": "897e8a5698d05e4ee85f3473e2ebed3ab7f8a57a3516ac054747c7a661d942ee"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_encoder_sw.c",
+      "sha256": "b6f14482064fd5bcd17eb342b9d56d3fe75e5b6d4f155f5422df6e40aed446d1"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_host_media_wire.c",
+      "sha256": "3f93865bb1566f1837c65d85b13fc608eb6f0deb5e9b70ae2f1cfed6ed44bebc"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_input_xkb.c",
+      "sha256": "b15845fda60a7b9a8273013c99bcc3ff4e3d9cbe5df3f92c6b0cc9fc1359b2f7"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_local_auth.c",
+      "sha256": "88fff5b313bfbeadee36d9148dba4be5ecf4903a901d78310171cca4ae61af45"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_mdns.c",
+      "sha256": "0b18b3189e79051749b07d5264b0b19345f44cc053f704bd5e1ee2ee9c76ef4e"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_peers_auth.c",
+      "sha256": "4910c3e9d76e95c846a7ebebeeb5ece984c49055264c49b50010186326af916c"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_portal_pipewire.c",
+      "sha256": "f2d5c3bff18786ef0ca33c7103540c1b5e64d9ead34c75796518a443085bf45e"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_proc.c",
+      "sha256": "8c5ccd7e66d1f1d72748add682bb87de6ac5d22aaa6b0e5d31620d3c4387d2a8"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_serve_error_log.c",
+      "sha256": "afa88b5f3e290345eb7619164f673ff08a382bd6e5ded744c232b24f04b91d29"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_sway_displays.c",
+      "sha256": "c58a9c8cf8226941c60240813f51413c56bc1af714b209e2e151f9831634666f"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_tailhttp_guards.c",
+      "sha256": "8127db305136b67ae13300fc946a86f65ae8ccb6b3e5d2762d5c545edce3f557"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_tailscale.c",
+      "sha256": "0cc9f11c2fd95662c76f19882b4df1b1de845de61553b05d17f2ede1468473b6"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_tailscale_proxy_peer.c",
+      "sha256": "53836805107b4f026130a41607b12dc5ce1bc66b2d82418775fb2abd43768681"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_transfer_export.c",
+      "sha256": "c42f74d324c3bf80c4775b16ea29275b6f9daa18cad979b5e95e2311c287b537"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_transfer_sanitize.c",
+      "sha256": "21870aa2bc451bf59fc1a015890ad6449659eb4fd82f1a476ef47d264e794727"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_update_check.c",
+      "sha256": "6d99863f0a6a2129ad9b93f4683c1a9beb7c998c011159c1eb47119c279ac9db"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_vaapi_hevc_geom.c",
+      "sha256": "cef1bbb071ba7c0c65db094ea146134901fbcaeeb7790f749617a9d6147993b9"
+    },
+    {
+      "path": "upstream/tailremote/linux/tests/test_wol.c",
+      "sha256": "f3e2a6aa7e00186724d497e40e158405583a09ba850e88c21536ada7ac8079c1"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/CMakeLists.txt",
+      "sha256": "da1f60867698832d83f9852f38ae3d39d79d76e0d1d85c434f34f4d69884dcf3"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/README.md",
+      "sha256": "ee47d7584687af1d371c3fd8a6d34bdd5e4a1ed49179d953a7b04b9e0cd31b3e"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/include/tailrtc.h",
+      "sha256": "b9756e3ebd62673a4ea7425b92b8a24e300659837856fba44f0f047c482303f9"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/scripts/build_mbedtls_min.ps1",
+      "sha256": "0e3ab5c98d52abaa129457eb0502084b923ae0e680c3e554e4c9dd4d0680c3bb"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/scripts/build_mbedtls_min.sh",
+      "sha256": "3b0330d1c82a8f455a081a44cacb23c4e054115ce4fdb5b500d66f70145f60e7"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/apple_alt.c",
+      "sha256": "2980b6c7f438c2f6196048b183dbb5af883c441d8953501639d45db6041a6181"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/bwe/loss.h",
+      "sha256": "6251fa946970c143540ce50d6780e4d47cedbbfafd12e0e2d121aa8dd27fab6e"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/bwe/owd.h",
+      "sha256": "d4cb116ba3c0711d590b9b1bbca70924422a3a4a851f57db1a6a02044a4c1e32"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/bwe/rate.h",
+      "sha256": "61dac237964d9fa07371247e4e6d9922a5439e6ddf94cb72ba3753a0b2abd087"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/bwe/trend.h",
+      "sha256": "1ba3326ff27e8ab7b0faf6db01e3a1563bb6ea20619b9bc874972932ffdcb49c"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/bwe.c",
+      "sha256": "05ed4a759bc78a8934d3a86f88caf243587be0974058a35ce29471486dc77f1a"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/cng_alt.c",
+      "sha256": "5c9441306a37a1227c4a32efa33880cfcc9ef9bf7790570d0961b7de080c4fe6"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/crypto/ecp_p256_alt.c",
+      "sha256": "dc63b8ecb16edc796c48c72becd925eeeaf5afbf6a0a0decfdbb2ecbe25fd7d1"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/dtls.c",
+      "sha256": "d795a5cb9725ff3fd86906e747ea1dc783d3e40136fd921b9fa7ea71575b330d"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/dtls_openssl.c",
+      "sha256": "ec2eba0aad19efc4e1247592cb4176010e4cee035472d05f00b9912a22450a3e"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/ice_stun.c",
+      "sha256": "4e064d793eaeb55a7e6035e90409f3980228d7cfad68642d45e26bf6dab749ce"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/rtp_rtcp.c",
+      "sha256": "a553f4bb33149e1e55d1bf7f98218acaec795e5b8a6f62c6a735fd6a33aca906"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/sctp.c",
+      "sha256": "5ad9cfec8626ffcbcad116b87b2104f2ad0405f9286ff4d6a9b6960766dac78f"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/sctp_data.c",
+      "sha256": "bd302cb746e6f94ceef799fdc3b607eb4c46c4c2a7718e66b23f2e701f21508f"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/sctp_internal.h",
+      "sha256": "33f0e48e7132418c7098f1eb6277369d591b1467653078755d5d5d0e25c243b1"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/sdp.c",
+      "sha256": "56434695e67dfa0864996b1608b1d512ddb8b8fbafad4bc211151c079d551a2e"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/sdp_answer.c",
+      "sha256": "5618b1603b6844b80f90c68010c115e23c31e555d14251c0f960825c0042de85"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/slab.c",
+      "sha256": "09e7fc43f666e39314f6d3d12b4e1c62285aa3ada4f6d76900afdf6e0f3ff148"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/srtp_wrap.c",
+      "sha256": "5053726ba3a0edb45d1bc75c3c3914e36c68688ea915a2431c494b3650ff1237"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/tailrtc.c",
+      "sha256": "8d093a7478381327fb2af5243737a9397f4b0b36788bf18e71f293f407e146dd"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/tailrtc_bwe.h",
+      "sha256": "c8ca111e6dcdb445850074d9010559f002fe55dbbdc9a785e4cc231e814a2dc6"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/tailrtc_crypto.c",
+      "sha256": "80a9160ad6636d45336fd07e7a140d68a2dbc36096fb926131b9a32cfd35e529"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/tailrtc_internal.h",
+      "sha256": "f36f878c98183189d1454c5ecd06d97c4a848defafec61ed1eb91410048f24d0"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/tailrtc_media.c",
+      "sha256": "cc6b58fa9882215d14170ea60a881171082c5856ea02a109a7695e490de54b8e"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/tailrtc_platform.h",
+      "sha256": "0261c586ef23fd3e4b9ee71f1da439a69c59bf713d59face81169ba8a1efcc2a"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/tailrtc_send.c",
+      "sha256": "8c9c0ec35adcf60756653c4101d2f511b5bad01d3d29a464b5e3c4d8cd43df5a"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/src/tailrtc_transport.c",
+      "sha256": "3cecbb162a029f51c742783be5b69509da4cc56cff63dabf2cc055fdb26d0427"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/media_clock.c",
+      "sha256": "6f6986eacc988876f547008db3504eb0eb07b625cb4fc148e4dd152ed0fc7d49"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/sctp/liveness.c",
+      "sha256": "c63ab0bc2b88da2c01a096e936bb79b784366ee45daf7ca4a6004ef396f126b4"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/sctp/partial_reliability.c",
+      "sha256": "ae8041ec2d38e0c834187cac618bbf4bd3a301998ea39a27ff486ef39d829cf1"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/sctp/support.h",
+      "sha256": "82bb9a6e94332a054c8b980ebeb6cca949a96edb5fff27783c83e30ae7f107ad"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/session/audio.c",
+      "sha256": "b1cbb2613f45051f00b49410d82863ac0c642666bc92448f59883eab43ef1f8a"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/session/negotiation.c",
+      "sha256": "6bfb51513e73e6bf71f1c4e0b15e3208d4efa159f5655cfe4c1a12a3b6a69e23"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/session/support.h",
+      "sha256": "c04195702c2cebc9ffff54864ec6d0a73505c924dd04af53bb752e01dde4d8f3"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/test_bwe.c",
+      "sha256": "9095338b3f6aaf3e6d4090a52d1ff3cca318a336c3a93cf3301bc894b74452a8"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/test_common.h",
+      "sha256": "f24178b4009a81d4bea0edeba7042ed1bc974cb036920dffbb4d6b34a8ecaf47"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/test_dtls_srtp.c",
+      "sha256": "143fa4fe9041ba31a104c1b39aac724a91b3af4d539721a3c60c474d5e042450"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/test_rtp_packetizer.c",
+      "sha256": "892494a6a2e3ef9772925658f83396ff0082760893be9876f4b335b0ce7b5b5b"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/test_sctp.c",
+      "sha256": "f4edae3a96b3bbd567bac3ccfd874e4e162f3e7e2538c37e5424ba5058fa5d91"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/test_sdp.c",
+      "sha256": "4fa628d0b76516d0c2baa4506ab6a138acd43fa90442294a214db72d2d805f8f"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/test_session.c",
+      "sha256": "f2a13296267424fee9733133cec33a09e1155e3baec271d0f22fb7d1a93027c7"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/test_session_dualstack.c",
+      "sha256": "f15e9e9e9d378207dddb6a583c9ef50b6660e83248b47f9768cdddff9c77e361"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/tests/test_stun.c",
+      "sha256": "652f208ca8d6955ab5d531b85d767e993a1b950bec40e17e3185e1ca09271543"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/third_party/apple_alt/aes_alt.h",
+      "sha256": "f3efe9343ac46f2cc84a355c9e008467e76fdbc0d95e1feda91b51de93da4729"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/third_party/apple_alt/ecp_alt.h",
+      "sha256": "1635c42d366653e9099d21ec03c15739eb35adafddbf2a71c2ab3147237f6ceb"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/third_party/apple_alt/sha1_alt.h",
+      "sha256": "568ad6998ab79a7b19ec0dd745f09efaf1c0daa5b9d289ceea4780d0af41fc8f"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/third_party/apple_alt/sha256_alt.h",
+      "sha256": "6124a7fbfbe2e906ae4907501902bcc28b02ec044c2d4f308af6a05426a24082"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/third_party/cng_alt/aes_alt.h",
+      "sha256": "353f6e30ea4f6041ca0a34abea8134b4f03ba9b7d87fe01e1349350599649de7"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/third_party/cng_alt/ecp_alt.h",
+      "sha256": "9bb4433142c033539fda00db767347bf794992739d656286c05a7184b4c7b52e"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/third_party/cng_alt/gcm_alt.h",
+      "sha256": "b0c5d1f50780f4cd67a551613262fbdaf8dda0694288aa6a26503dd8cf21d6df"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/third_party/cng_alt/sha1_alt.h",
+      "sha256": "e3e20b28a75d64e4eaac4393caa875ed2b0ee8e2f276e471e5b81f610abbd714"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/third_party/cng_alt/sha256_alt.h",
+      "sha256": "f9475fb2705d04297465603301fdbb1a55818d8551e9d616e4883c48fcb58a23"
+    },
+    {
+      "path": "upstream/tailremote/tailrtc/third_party/mbedtls_tailrtc_config.h",
+      "sha256": "4332fceb67fe32b52c071b9f16676941eef76be1f81b11cf1b26b4973ee1793d"
+    },
+    {
+      "path": "upstream/tailremote/shared/MiniQr.c",
+      "sha256": "c1686a69dbf479b45067151b91d73e6c5419bd93f13a2c48ed856120c683eac0"
+    },
+    {
+      "path": "upstream/tailremote/shared/MiniQr.h",
+      "sha256": "53658f5653ec215666dc41a8ec2aa1704d1b26f47ebff87ea92b8824b52bdbe1"
+    },
+    {
+      "path": "upstream/tailremote/shared/TailOpus.c",
+      "sha256": "1767156f0d45cea1378e78caacd0304fb5fb43622777c9e33ac035b18fb10c4f"
+    },
+    {
+      "path": "upstream/tailremote/shared/TailOpus.h",
+      "sha256": "fe4c66dd5112a7b3d6fb099c369ad3dd1a7a4c1f2748f71df9303b55db3f4732"
+    },
+    {
+      "path": "upstream/tailremote/shared/media_clock.h",
+      "sha256": "580b903d575e6fe9775c645436b6956a827fb24864b0f39dbe67dedb9b51efbe"
+    },
+    {
+      "path": "upstream/tailremote/shared/transfer_pacer.h",
+      "sha256": "dc9f733bdcbd22fc4e368cd8c613f52dcfa233bdc700450149e723a181aa6892"
+    },
+    {
+      "path": "upstream/tailremote/web/api.js",
+      "sha256": "57b8e2d0b16d101f2a24ffbbd8d5b464bf10dc7a4a2e61d58f8bfa9e6240e4cd"
+    },
+    {
+      "path": "upstream/tailremote/web/app.js",
+      "sha256": "3fab271fa55b299fccee886c1874891ffa96b5731dd25dbf4e2e5da5d27db129"
+    },
+    {
+      "path": "upstream/tailremote/web/clipboard-data.js",
+      "sha256": "ad93fc7e198b824ac08e93962c797018a5876e37c67515d368bfef6c40cff4bd"
+    },
+    {
+      "path": "upstream/tailremote/web/codec.js",
+      "sha256": "4f5074351ccfccc5d1e8b930132c59f2ca346286c4bb0352d44a0a6829776ca6"
+    },
+    {
+      "path": "upstream/tailremote/web/display-mode.js",
+      "sha256": "9c636f92ba8b63686ca56b06870504b9d0d8b829ff7623aca531354d524c3759"
+    },
+    {
+      "path": "upstream/tailremote/web/display-switcher.js",
+      "sha256": "f3cfae6fb68be6b9bf824e6e33a95719888458fa87981be7963d25e06d023a9c"
+    },
+    {
+      "path": "upstream/tailremote/web/i18n/de.json",
+      "sha256": "258576db35ce405f215df3172244a3e96665cdc055015f87295c78d8dac3354c"
+    },
+    {
+      "path": "upstream/tailremote/web/i18n/es.json",
+      "sha256": "226e4237ba5ac63ce30f1abf544612ea773c06307c4d6ffb3be1108bcb1bbec4"
+    },
+    {
+      "path": "upstream/tailremote/web/i18n/fr.json",
+      "sha256": "0204ab9e4c3658dfe9f342c507074a7b4df95153059678e7ccceaf6b2bce1dab"
+    },
+    {
+      "path": "upstream/tailremote/web/i18n/ja.json",
+      "sha256": "91cfe7cb15c0958bfe693c95fbad1c297ecbb51afed37871606e600ca83aee95"
+    },
+    {
+      "path": "upstream/tailremote/web/i18n/ko.json",
+      "sha256": "c9f22163912d42683075c211013fb23b0bd7c20776437f6718cf2065293465fb"
+    },
+    {
+      "path": "upstream/tailremote/web/i18n/pt.json",
+      "sha256": "ed732d72a8544c9fe84e04191ee0d6c25efad4ea71290c9b17c505c51a848d32"
+    },
+    {
+      "path": "upstream/tailremote/web/i18n/zh-Hans.json",
+      "sha256": "ff824ffbef20f740f1be33082ee9c9a5013bd82e92d5b8de4259ca67ea98e7b1"
+    },
+    {
+      "path": "upstream/tailremote/web/i18n/zh-Hant.json",
+      "sha256": "0fec755090048a8cf6ff7e2296c52b5cf20ef054b926c37fbc611557ecd29535"
+    },
+    {
+      "path": "upstream/tailremote/web/i18n.js",
+      "sha256": "13bb3c957f78c346c601d8fa3736883cdef080a5eac9b5dfe7b33cbb283deee9"
+    },
+    {
+      "path": "upstream/tailremote/web/icon-180.png",
+      "sha256": "2e3147d2082416d16335df61c7113f70f5fda496d2c9461d2695321878636b4f"
+    },
+    {
+      "path": "upstream/tailremote/web/icon.svg",
+      "sha256": "d4da30d16763c1e4360d461722414d38cc776dabadbb6a532a03d2c5539b34d1"
+    },
+    {
+      "path": "upstream/tailremote/web/index.html",
+      "sha256": "add316b21c6042ad08edd485b2899dea2537a9abf32fac51c965b371cb241e03"
+    },
+    {
+      "path": "upstream/tailremote/web/input-sender.js",
+      "sha256": "128a667a3d9014a0f774b45ead72c51bb335cb37a246bd15161b58bc3958f662"
+    },
+    {
+      "path": "upstream/tailremote/web/input-soft-keyboard.js",
+      "sha256": "96d11af1247f61145c623bc7a2dc9028ce2b9aa5a0787e1de3cc865dc9e1ddb2"
+    },
+    {
+      "path": "upstream/tailremote/web/input-touch.js",
+      "sha256": "2f0fae164d804c872704c9611e2effd9059b82100ed140a3ffc190685d5c0159"
+    },
+    {
+      "path": "upstream/tailremote/web/input.js",
+      "sha256": "1efbadbf60f9be151b1b48e69821c1c39f0752c7f09146b152baba9c6cea86ff"
+    },
+    {
+      "path": "upstream/tailremote/web/mobile-ui.js",
+      "sha256": "4af14c5c09afbe31d67600e65335a73a36d3d56ee3ffdfa55e35d0f663fbbb93"
+    },
+    {
+      "path": "upstream/tailremote/web/overlay.js",
+      "sha256": "ab9763e68f85edbe91e58a42b059f1a7daab5137c3e5ce16382ccb040429b368"
+    },
+    {
+      "path": "upstream/tailremote/web/panel-stream.js",
+      "sha256": "285b01017e903288211252db0a25943aac80d9c50afa1aa009d1acabd79dd077"
+    },
+    {
+      "path": "upstream/tailremote/web/panels.js",
+      "sha256": "f33dfe2ffdb1215798ad6802fdb028c84b709b955b9eb8936f7a498e814d6e61"
+    },
+    {
+      "path": "upstream/tailremote/web/presentation-watchdog.js",
+      "sha256": "44c3464b539e150213fc833a4e0488282d609436828a54dcb1b9e3997b348111"
+    },
+    {
+      "path": "upstream/tailremote/web/rtc-stats.js",
+      "sha256": "3eb302f57342335776fce79f0372d3e35778d938dbd7e3c44c78b961147c6475"
+    },
+    {
+      "path": "upstream/tailremote/web/session.js",
+      "sha256": "3abe73ae8692a2422c7b85febbe490ebafe089e3d7c77dbcf1042a3c02bc8763"
+    },
+    {
+      "path": "upstream/tailremote/web/style.css",
+      "sha256": "370765484b630240f3b0985e492656e169d2ef0dc6b580083598dedb03bef4c4"
+    },
+    {
+      "path": "upstream/tailremote/web/transfer-clipboard.js",
+      "sha256": "7897ac76f78250725509a26ba5087fa7cf33a249f9d1bc63a4cd8623320433a1"
+    },
+    {
+      "path": "upstream/tailremote/web/transfer-queue.js",
+      "sha256": "22639353cb0dd7217532e6a2a8c32f050e3553623b02935da23e3c4b47e0c7ba"
+    },
+    {
+      "path": "upstream/tailremote/web/transfer.js",
+      "sha256": "f1b59fe17a2022f7956f6b0350ca23bdd36d758088f2cfd362ec20d2879c890f"
+    },
+    {
+      "path": "upstream/tailremote/web/viewer.webmanifest",
+      "sha256": "b7177aa2a94a004963490f2459650aa84f3272de27b26d73f77d297903f58b20"
+    },
+    {
+      "path": "upstream/tailremote/web/zoom.js",
+      "sha256": "0be9e01ff96ed8733c899abf8e13e9c4a1d6b5bb4a7624b442a5c0eaa970b336"
+    }
+  ]
+}

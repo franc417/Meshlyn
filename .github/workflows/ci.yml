@@ -1,0 +1,52 @@
+name: Meshlyn CI
+
+on:
+  push:
+    branches: [main, 'v2-*', 'feature/**', 'fix/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tailrtc:
+    name: TailRTC C11 engine and tests (OpenSSL 3)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build build-essential libssl-dev
+      - name: Configure
+        run: >-
+          cmake -S upstream/tailremote/tailrtc -B build/tailrtc
+          -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          -DTAILRTC_CRYPTO_BACKEND=openssl
+          -DTAILRTC_ENABLE_SANITIZERS=ON
+          -DTAILRTC_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build/tailrtc --parallel 2
+      - name: Test
+        run: ctest --test-dir build/tailrtc --output-on-failure
+
+  linux-host:
+    name: Native Linux host compile and contract tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build pkg-config libssl-dev \
+            libwayland-dev libdrm-dev wayland-protocols libwayland-bin \
+            libpipewire-0.3-dev libsystemd-dev libei-dev libxkbcommon-dev
+      - name: Configure
+        run: >-
+          cmake -S upstream/tailremote/linux -B build/linux-host -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug -DTAILREMOTE_VERSION=2.5.1-meshlyn-baseline
+          -DBUILD_TESTING=ON
+      - name: Build
+        run: cmake --build build/linux-host --parallel 2
+      - name: Test
+        run: ctest --test-dir build/linux-host --output-on-failure
