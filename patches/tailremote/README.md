@@ -1,0 +1,7 @@
+# TailRemote downstream patches
+
+This directory records local, narrowly scoped changes to the vendored TailRemote snapshot.
+
+- `0001-session-audio-test-scheduler-tolerance.patch` adjusts only the `test_session` audio integration test. The longest observed video-packet run remains logged, but the hard `<= 30` packet assertion is removed because the same test thread both drains the peer UDP socket and produces the next synthetic audio packet. OS scheduling can delay that producer independently of the transport. Existing assertions for startup audio delivery, repeated audio delivery, complete video-frame delivery, and total scenario duration remain.
+
+The Linux host CMake fix is an import-completeness correction, not an upstream source patch: `tests/media/media_clock_contract.c` is copied from the supplied TailRemote archive because `linux/CMakeLists.txt` references it as a sibling source file.

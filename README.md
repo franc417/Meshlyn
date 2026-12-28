@@ -23,6 +23,9 @@ upstream/tailremote/
   tailrtc/     C11 WebRTC host engine and its unit tests
   shared/      Shared media/utility sources used by the Linux host
   web/         Host-served browser viewer
+  scripts/     Upstream packaging and web-asset build helpers
+  tests/linux/ Linux HTTP, packaging, and native-panel contract/smoke tests
+  tests/media/ Media clock contract test required by the Linux CMake project
   *.upstream   Preserved upstream documentation and changelog
 
 docs/
@@ -32,7 +35,7 @@ scripts/       Reproducible local build/test entry points
 .github/       CI workflows
 ```
 
-The import is deliberately isolated under `upstream/tailremote/`. Meshlyn-specific adapters and services will be implemented outside that tree. Any modifications to imported upstream files must be identified in commits and reflected in `upstream/tailremote/UPSTREAM.md`.
+The import is deliberately isolated under `upstream/tailremote/`. Meshlyn-specific adapters and services will be implemented outside that tree. The upstream Linux CMake project also consumes the root-level `tests/media/media_clock_contract.c` contract test; this sibling `tests/media/` directory is included in the import because it is a build input, not optional documentation. Any modifications to imported upstream files must be identified in commits and reflected in `upstream/tailremote/UPSTREAM.md`.
 
 ## Linux development target
 
@@ -43,12 +46,21 @@ The first target is the developer's Arch Linux machine running GNOME on Wayland,
 For Arch Linux, the likely build toolchain and development packages are:
 
 ```bash
-sudo pacman -S --needed \
+sudo pacman -Syu --needed \
   base-devel cmake ninja pkgconf openssl wayland wayland-protocols \
   libdrm pipewire libei libxkbcommon systemd
 ```
 
-Some platform features are discovered optionally by CMake. Consult the upstream Linux build documentation if the configure step reports an additional missing development package.
+Arch Linux is a rolling-release distribution. Use a full system upgrade (`-Syu`) when installing or updating these packages so PipeWire components and their version-pinned plugins remain in sync. Review the proposed transaction before accepting it; do not force package replacement or use `--nodeps` to bypass a version conflict. Some platform features are discovered optionally by CMake. Consult the upstream Linux build documentation if configure reports an additional missing development package.
+
+Before building the native host, verify that pkg-config can find the Wayland protocol metadata and XML directory:
+
+```bash
+pkg-config --modversion wayland-protocols
+pkg-config --variable=pkgdatadir wayland-protocols
+```
+
+On Arch Linux, the package supplies `/usr/share/pkgconfig/wayland-protocols.pc` and the XML files under `/usr/share/wayland-protocols/`. If the first command fails, inspect the installation with `pacman -Q wayland-protocols` and `pacman -Ql wayland-protocols | grep '/wayland-protocols\.pc$'`. If the metadata file is absent or the installed package is inconsistent, repair it with `sudo pacman -Syu wayland-protocols` (a full system upgrade, not a partial `pacman -S` upgrade). The host build script also checks the standard Arch pkg-config locations and reports the active pkg-config search-path environment when the dependency cannot be found.
 
 ### Build and test TailRTC
 
@@ -56,7 +68,7 @@ Some platform features are discovered optionally by CMake. Consult the upstream 
 ./scripts/test-tailrtc.sh
 ```
 
-The script builds the imported TailRTC engine against system OpenSSL 3 and runs its CTest suite. It does not require a Tailscale connection, display session, GPU, or audio device. The supplied source snapshot was independently built with GCC 14.2.0 and OpenSSL 3.5.7; all 8 TailRTC CTest cases passed with AddressSanitizer and UndefinedBehaviorSanitizer enabled. See [`docs/audit/initial-validation.md`](docs/audit/initial-validation.md).
+The script builds the imported TailRTC engine against system OpenSSL 3 and runs its CTest suite. It does not require a Tailscale connection, display session, GPU, or audio device. The supplied source snapshot was independently built with GCC 14.2.0 and OpenSSL 3.5.7; all 8 TailRTC CTest cases passed with AddressSanitizer and UndefinedBehaviorSanitizer enabled. The session audio test retains its functional delivery, startup-priority, frame-completion and elapsed-time checks. Its maximum observed video-packet run is diagnostic rather than a fixed pass/fail threshold because the test injects synthetic audio from the same thread that drains the peer socket; scheduler delays can change the packet count without indicating a transport failure. See [`docs/audit/initial-validation.md`](docs/audit/initial-validation.md) and [`patches/tailremote/README.md`](patches/tailremote/README.md) plus [`upstream/tailremote/UPSTREAM.md`](upstream/tailremote/UPSTREAM.md) for the downstream patch record.
 
 ### Build the Linux host
 
@@ -64,7 +76,17 @@ The script builds the imported TailRTC engine against system OpenSSL 3 and runs 
 ./scripts/build-linux-host.sh
 ```
 
-This builds the unmodified upstream Linux host from the imported source. The executable is currently named `tailremote`; renaming and adapting it is a later, explicitly tracked task.
+This builds the upstream Linux host from the imported source and runs its registered CTest suite. The executable is currently named `tailremote`; renaming and adapting it is a later, explicitly tracked task.
+
+The imported Linux CMake project registers Python contract tests from `upstream/tailremote/tests/linux/`. The complete upstream `tests/linux/` directory is retained, including the HTTP/security contract test, Debian packaging contract test, native-panel lifecycle/fuzz test, and theme-watch test. The two upstream web-minification helpers used by Debian packaging are retained under `upstream/tailremote/scripts/`. Python's standard library is sufficient for these scripts; the HTTP contract test is passed the CMake-built `tailhttp_test_host` executable by CTest.
+
+To rerun the registered host tests without rebuilding:
+
+```bash
+ctest --test-dir build/linux-host --output-on-failure
+```
+
+The first local Arch build compiled and linked all 310 build steps. Its initial CTest run passed 26 of 28 tests; the two failures were Python scripts missing from the initial source import, not native compilation or runtime assertion failures. This change restores those exact upstream test sources. Rerun `./scripts/build-linux-host.sh` to confirm the complete 28-test suite.
 
 The Linux host requires a Wayland session and the system dependencies described in [`upstream/tailremote/linux/README.md`](upstream/tailremote/linux/README.md). Runtime screen-capture and input permissions are controlled by the compositor / desktop portal.
 

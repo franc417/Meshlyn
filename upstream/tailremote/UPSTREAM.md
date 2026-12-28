@@ -3,7 +3,7 @@
 - Project: TailRemote
 - Upstream repository: https://github.com/LewisOrton/tailremote
 - License: AGPL-3.0 (see repository-root `LICENSE`)
-- Imported source components: `linux/`, `tailrtc/`, `shared/`, and `web/`
+- Imported source components: `linux/`, `tailrtc/`, `shared/`, `web/`, and the Linux build's required sibling `tests/media/media_clock_contract.c`
 - Upstream docs: `README.upstream.md`, `CHANGELOG.upstream.md`, and `THIRD_PARTY_LICENSES.md`
 - Supplied archive root: `tailremote-main/`
 - Changelog in supplied archive: includes release section `v2.5.1 (2026-12-27)`
@@ -19,3 +19,12 @@ The source is retained as an upstream baseline. Do not remove copyright headers 
 - `tailrtc/`: pure C11 WebRTC host engine and C tests.
 - `shared/`: shared TailOpus, clock and utility sources required by the Linux build.
 - `web/`: browser viewer assets.
+- `scripts/minify-web.py` and `scripts/minify_web_assets.py`: upstream web asset minifiers required by the Debian packaging contract test.
+- `tests/linux/`: upstream HTTP/security, Debian packaging, native panel smoke/fuzz, and theme-watch test scripts. The two CTest-registered scripts are required at paths referenced by `linux/CMakeLists.txt`.
+- `tests/media/`: media clock contract source referenced by `linux/CMakeLists.txt`.
+
+## Local downstream patches
+
+1. `tailrtc/tests/session/audio.c`: keep the observed video-packet run length as diagnostic output, but remove its fixed `peak_burst <= 30` assertion. The test's synthetic audio producer is the same thread that drains the peer UDP socket. When that thread is descheduled, the native I/O thread can emit additional paced video batches before the next audio packet is enqueued. The packet-count assertion therefore measured test-thread scheduling, not a deterministic transport contract. The test still checks that audio is delivered promptly at startup, subsequent audio packets are delivered, the complete IDR frame is received, and the scenario completes within the existing 35 ms bound.
+
+The exact source delta is visible in the Meshlyn V2 version-control change for this file and is summarized in `patches/tailremote/README.md`. No runtime pacer code was changed by this downstream test adjustment.
