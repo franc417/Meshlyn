@@ -103,10 +103,11 @@ On a phone or tablet the keyboard button now opens the Meshlyn keyboard, ported 
 - Backspace and the arrow keys repeat while held.
 - **Edit** resizes a key (drag its right edge), moves it (drag the key), changes row height, sets vibration strength and resets the layout. **Text** shows the layout as text, in the same format as the Android app, so a layout can be copied between the two. The layout is stored in the browser, per device.
 - **Phone keyboard** switches to the device's own keyboard (for other languages, autocorrect or voice typing). The keyboard symbol on its key bar switches back. The viewer remembers which one you used last.
+- **Phone held sideways:** the keyboard floats over the desktop, so the picture keeps the whole screen. Drag **Move** to place it and use **Bigger** or **Smaller** to size it; the place and size are remembered. Upright, it docks at the bottom as before. The full-screen button in the toolbar is also available sideways (upstream hid it on touch screens). It is not shown in browsers that do not let a web page go full screen.
 
 In trackpad mode the viewer also has the app's two missing gestures: tap, then touch again and drag, to hold the left button; and swipe with three fingers (left or right switches workspace with Ctrl+Alt+arrow, up is Super, down is Escape). When the picture is zoomed in, three fingers pan it instead. Two-finger scroll, pinch zoom, two-finger right click and long-press drag already existed.
 
-Not ported: the floating (movable) keyboard and the app's Auto pointer mode.
+Not ported: the app's Auto pointer mode.
 
 Run the keyboard tests with Node 22 or newer:
 

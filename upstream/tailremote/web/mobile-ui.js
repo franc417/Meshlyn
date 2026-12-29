@@ -46,7 +46,9 @@ export function installMobileUI({
 
   function syncMeshInset() {
     if (!meshOpen()) return;
-    zoom?.setKeyboardInset?.(meshRoot.offsetHeight, input.getAnchorClientY?.(), MESH_ROW_MARGIN);
+    // A floating keyboard lies over the picture, so the picture keeps the whole screen.
+    const inset = meshKeyboard.isFloating() ? 0 : meshRoot.offsetHeight;
+    zoom?.setKeyboardInset?.(inset, input.getAnchorClientY?.(), MESH_ROW_MARGIN);
   }
 
   function openMeshKeyboard() {
@@ -394,8 +396,10 @@ export function installMobileUI({
     const rowHeight = keyBar.firstElementChild?.offsetHeight || 32;
     const rowMargin = rowHeight + 4;
     const inset = keyBar.hidden ? 0 : kbOffset + barHeight;
-    if (meshOpen()) syncMeshInset();
-    else zoom?.setKeyboardInset?.(inset, input.getAnchorClientY?.(), rowMargin);
+    if (meshOpen()) {
+      meshKeyboard.relayout();
+      syncMeshInset();
+    } else zoom?.setKeyboardInset?.(inset, input.getAnchorClientY?.(), rowMargin);
   }
   if (touchViewer) {
     window.addEventListener('resize', syncKeyBarPosition);

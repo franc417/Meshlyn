@@ -10,6 +10,11 @@ import {
 const LAYOUT_KEY = 'meshlyn.keyboard.layout';
 const HAPTICS_KEY = 'meshlyn.keyboard.haptics';
 const MODE_KEY = 'meshlyn.keyboard.mode';
+const SIZE_KEY = 'meshlyn.keyboard.size';
+const PLACE_KEY = 'meshlyn.keyboard.place';
+// A phone held sideways has no room for a docked keyboard, so there it floats over the picture.
+const FLOATING_QUERY = '(orientation: landscape) and (max-height: 520px)';
+const SIZES = { small: { width: 0.58, height: 0.5 }, big: { width: 0.82, height: 0.66 } };
 const HAPTICS = [['off', 0], ['light', 8], ['medium', 16], ['strong', 30]];
 const REPEATING = new Set(['Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const REPEAT_DELAY_MS = 400;
@@ -64,6 +69,10 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
   let drag = null;
   let haptics = Math.max(0, HAPTICS.findIndex(([name]) => name === (load(HAPTICS_KEY) || 'light')));
   let rowsHost = null;
+  let big = load(SIZE_KEY) === 'big';
+  // Where the floating keyboard sits, as a share of the free space: centred at the bottom to start with.
+  let spot = (load(PLACE_KEY) || '0.5,1').split(',').map(Number);
+  if (spot.length !== 2 || !spot.every((v) => v >= 0 && v <= 1)) spot = [0.5, 1];
   const pressed = new Map(); // pointerId -> { cell, timer }
 
   const doc = root.ownerDocument;
@@ -85,6 +94,39 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
     const ms = HAPTICS[haptics][1];
     if (ms) try { globalThis.navigator?.vibrate?.(ms); } catch { /* not supported */ }
   };
+
+  const isFloating = () => Boolean(doc.defaultView?.matchMedia?.(FLOATING_QUERY).matches);
+
+  function moveTo(left, top) {
+    const room = [doc.defaultView.innerWidth - root.offsetWidth, doc.defaultView.innerHeight - root.offsetHeight];
+    const at = [left, top].map((v, i) => Math.min(Math.max(0, v), Math.max(0, room[i])));
+    root.style.left = at[0] + 'px';
+    root.style.top = at[1] + 'px';
+    return at.map((v, i) => (room[i] > 0 ? v / room[i] : spot[i]));
+  }
+
+  /** Docked along the bottom, or floating and sized for a sideways phone. */
+  function place() {
+    const floating = !root.hidden && isFloating();
+    root.classList.toggle('floating', floating);
+    if (!floating) {
+      for (const name of ['left', 'top', 'width']) root.style[name] = '';
+      root.style.removeProperty('--mk-unit');
+      root.style.removeProperty('--mk-font');
+      return;
+    }
+    const { innerWidth, innerHeight } = doc.defaultView;
+    const size = SIZES[big || editing ? 'big' : 'small'];
+    root.style.width = Math.min(innerWidth - 8, Math.max(440, Math.round(innerWidth * size.width))) + 'px';
+    if (rowsHost?.isConnected) {
+      const units = rows().reduce((sum, r) => sum + r.height, 0);
+      const around = root.offsetHeight - rowsHost.offsetHeight + 4 * rows().length;
+      const unit = Math.min(40, Math.max(16, (innerHeight * size.height - around) / units));
+      root.style.setProperty('--mk-unit', unit.toFixed(1) + 'px');
+      root.style.setProperty('--mk-font', Math.min(17, Math.max(12, unit * 0.62)).toFixed(1) + 'px');
+    }
+    moveTo(spot[0] * (innerWidth - root.offsetWidth), spot[1] * (innerHeight - root.offsetHeight));
+  }
 
   function commit(next) {
     if (next === layout) return;
@@ -127,14 +169,36 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
     return cell;
   }
 
+  /** The handle that drags the floating keyboard around. */
+  function renderGrip() {
+    const grip = button('\u283F Move', null, 'mkTool mkGrip');
+    grip.addEventListener('pointerdown', (e) => {
+      drag = {
+        id: e.pointerId, kind: 'place', x: e.clientX, y: e.clientY,
+        left: root.offsetLeft, top: root.offsetTop,
+      };
+    });
+    // Otherwise the browser reads the drag as a fling and swallows the next tap.
+    grip.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    return grip;
+  }
+
   function renderStrip() {
     const strip = el('div', 'mkStrip');
+    if (isFloating()) strip.append(renderGrip());
     if (!editing) {
       strip.append(
         button('Phone keyboard', () => onSystemKeyboard?.()),
         button('Edit', () => setEditing(true)),
-        button('Hide \u2304', () => onHide?.(), 'mkTool mkEnd'),
       );
+      if (isFloating()) {
+        strip.append(button(big ? 'Smaller' : 'Bigger', () => {
+          big = !big;
+          store(SIZE_KEY, big ? 'big' : 'small');
+          render();
+        }));
+      }
+      strip.append(button('Hide \u2304', () => onHide?.(), 'mkTool mkEnd'));
       return strip;
     }
     const names = layout.layers.map((l) => l.name);
@@ -161,6 +225,7 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
         store(LAYOUT_KEY, null);
         layerName = layout.layers[0].name;
         selected = null;
+        textOpen = false;
         render();
       }),
       button('Vibrate: ' + HAPTICS[haptics][0], () => {
@@ -211,8 +276,9 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
     });
     rowsHost.addEventListener('pointerdown', onPointerDown);
     root.classList.toggle('editing', editing);
-    root.replaceChildren(renderStrip(), ...(editing && textOpen ? [renderText()] : []), rowsHost);
+    root.replaceChildren(renderStrip(), editing && textOpen ? renderText() : rowsHost);
     updateModifiers();
+    place();
     onResize?.();
   }
 
@@ -287,6 +353,10 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
   function onPointerMove(event) {
     if (!drag || event.pointerId !== drag.id) return;
     const dx = event.clientX - drag.x;
+    if (drag.kind === 'place') {
+      spot = moveTo(drag.left + dx, drag.top + event.clientY - drag.y);
+      return;
+    }
     if (!drag.moved && Math.hypot(dx, event.clientY - drag.y) < 8) return;
     drag.moved = true;
     const { row: r, key: i } = selected;
@@ -318,6 +388,10 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
     if (!drag || event.pointerId !== drag.id) return;
     const { kind, moved, target, layout: before } = drag;
     drag = null;
+    if (kind === 'place') {
+      store(PLACE_KEY, spot.map((v) => v.toFixed(3)).join(','));
+      return;
+    }
     if (!moved || event.type === 'pointercancel') {
       layout = before;
     } else if (kind === 'resize') {
@@ -339,6 +413,13 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
 
   return {
     isOpen: () => !root.hidden,
+    isFloating: () => !root.hidden && isFloating(),
+    /** Call after the screen changes size or orientation. */
+    relayout() {
+      if (root.hidden) return;
+      if (root.classList.contains('floating') !== isFloating()) render();
+      else place();
+    },
     open() {
       layerName = layout.layers[0].name;
       fnActive = false;

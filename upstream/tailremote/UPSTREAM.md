@@ -35,3 +35,4 @@ The exact source delta is visible in the Meshlyn V2 version-control change for t
    - `web/input.js`: `keyChord()` and `typeText()` on the input controller.
    - `web/input-touch.js`: tap-then-drag and three-finger swipe.
    - `web/index.html`, `web/style.css`: the keyboard container and its styles.
+   - Phone landscape: the keyboard floats over the picture, and the toolbar's full-screen button is no longer hidden in landscape touch mode (`web/style.css`, `web/mobile-ui.js`).
