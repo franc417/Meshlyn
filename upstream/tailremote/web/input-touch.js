@@ -25,6 +25,7 @@ export function installTouchInput({
   transmit,
   emitKey,
   enqueue,
+  keyChord,
   paste,
   keyTap,
   clearLatched,
@@ -265,6 +266,19 @@ export function installTouchInput({
   let inertiaScrollY = 0.5;
   let pendingTap = null;
   let pendingTapTimer = null;
+
+  // Meshlyn: gestures carried over from the Mesh Android trackpad.
+  const TAP_DRAG_WINDOW_MS = 300;
+  const TAP_DRAG_RADIUS = 50;
+  const TAP_DRAG_SLOP = 8;
+  const SWIPE3_PX = 70;
+  let lastPadTap = null;
+
+  // Three fingers: left/right switches workspace (Ctrl+Alt+arrow), up is Super, down is Escape.
+  function swipeThree(dx, dy) {
+    if (Math.abs(dx) > Math.abs(dy)) keyChord(['ControlLeft', 'AltLeft'], dx < 0 ? 'ArrowLeft' : 'ArrowRight');
+    else keyChord([], dy < 0 ? 'MetaLeft' : 'Escape');
+  }
 
   function clearPendingTap() {
     if (pendingTapTimer) {
@@ -514,7 +528,15 @@ export function installTouchInput({
         flushPendingTap();
       }
       if (document.activeElement !== softKeyboard) stage.focus({ preventScroll: true });
+      const padTap = lastPadTap;
+      lastPadTap = null;
+      const dragArmed = Boolean(
+        padTap && count === 1 && mode() !== 'direct' && !state.buttons && !caughtInertia &&
+        now - padTap.at <= TAP_DRAG_WINDOW_MS &&
+        Math.hypot(p.x - padTap.x, p.y - padTap.y) <= TAP_DRAG_RADIUS,
+      );
       gesture = {
+        dragArmed,
         count,
         last: p,
         start: p,
@@ -531,7 +553,9 @@ export function installTouchInput({
         lastSpeed: 0,
         velTs: now,
       };
-      if (count >= 3) {
+      if (count === 3 && !zoom.isZoomed) {
+        gesture.kind = 'swipe3'; // nothing to pan when not zoomed
+      } else if (count >= 3) {
         gesture.kind = 'pan';
       } else if (count === 2) {
         gesture.kind = 'pair';
@@ -584,6 +608,17 @@ export function installTouchInput({
       const dx = p.x - g.last.x,
         dy = p.y - g.last.y;
       const travel = Math.hypot(dx, dy);
+      if (g.kind === 'swipe3') {
+        const sx = p.x - g.start.x;
+        const sy = p.y - g.start.y;
+        if (!g.fired && Math.max(Math.abs(sx), Math.abs(sy)) >= SWIPE3_PX) {
+          g.fired = true;
+          swipeThree(sx, sy);
+        }
+        g.moved = true;
+        g.last = p;
+        return;
+      }
       if (g.count === 2) {
         const distance = span(touches);
         if (g.kind === 'pair') {
@@ -633,6 +668,11 @@ export function installTouchInput({
           g.moved = true;
           g.last = p;
           return;
+        }
+        if (g.dragArmed && !g.drag && Math.hypot(p.x - g.start.x, p.y - g.start.y) >= TAP_DRAG_SLOP) {
+          clearTimeout(holdTimer);
+          g.drag = true;
+          pointer('down', 0, modifiers());
         }
         if (!g.moved && !g.drag && travel < 3) return;
         clearTimeout(holdTimer);
@@ -696,6 +736,9 @@ export function installTouchInput({
           }
         } else if (gesture.direct ? Boolean(gesture.target) : (gesture.count === 1 || gesture.target)) {
           const button = gesture.count === 2 ? 2 : 0;
+          if (!gesture.direct && gesture.count === 1) {
+            lastPadTap = { at: performance.now(), x: gesture.start.x, y: gesture.start.y };
+          }
           pulseCursorClick();
           pointer('down', button, modifiers());
           pointer('up', button, modifiers());
@@ -726,6 +769,7 @@ export function installTouchInput({
   );
 
   stage.addEventListener('touchcancel', () => {
+    lastPadTap = null;
     clearPendingTap();
     stopPanInertia();
     zoom.settle?.();
@@ -762,6 +806,7 @@ export function installTouchInput({
     moveMouse,
     flushPendingTap,
     cancelGesture() {
+      lastPadTap = null;
       clearPendingTap();
       mouseLastTs = 0;
       mouseVelEma = 0;

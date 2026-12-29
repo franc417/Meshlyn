@@ -4,7 +4,7 @@
 
 This repository begins with an explicitly attributed upstream Linux host, browser viewer, shared media components, and TailRTC transport snapshot from [TailRemote](https://github.com/LewisOrton/tailremote). The first engineering milestone is to reproduce and test that known-working native baseline before adapting it into Meshlyn's own product architecture.
 
-> **Development status:** bootstrap / upstream integration baseline. The imported Linux executable and UI still contain upstream TailRemote names and behaviour. They have not yet been rebranded or integrated with the original Tailscale-SSH device registry, SSH workflows, or custom Android input experience.
+> **Development status:** bootstrap / upstream integration baseline. The imported Linux executable and UI still contain upstream TailRemote names and behaviour. The original Android keyboard and two of its trackpad gestures now work in the browser viewer; the Tailscale-SSH device registry and SSH workflows are not integrated yet.
 
 ## Product direction
 
@@ -24,6 +24,7 @@ upstream/tailremote/
   shared/      Shared media/utility sources used by the Linux host
   web/         Host-served browser viewer
   scripts/     Upstream packaging and web-asset build helpers
+  tests/mesh-keyboard.test.mjs  Meshlyn on-screen keyboard tests
   tests/linux/ Linux HTTP, packaging, and native-panel contract/smoke tests
   tests/media/ Media clock contract test required by the Linux CMake project
   *.upstream   Preserved upstream documentation and changelog
@@ -94,6 +95,25 @@ The first local Arch build compiled and linked all 310 build steps. Its initial 
 
 The Linux host requires a Wayland session and the system dependencies described in [`upstream/tailremote/linux/README.md`](upstream/tailremote/linux/README.md). Runtime screen-capture and input permissions are controlled by the compositor / desktop portal.
 
+## On-screen keyboard and gestures (browser viewer)
+
+On a phone or tablet the keyboard button now opens the Meshlyn keyboard, ported from the original Android app.
+
+- Three pages (letters and two symbol pages), sticky Shift, Ctrl and Alt, an `fn` key for F1-F12, Home, End and page keys, and a right-click key.
+- Backspace and the arrow keys repeat while held.
+- **Edit** resizes a key (drag its right edge), moves it (drag the key), changes row height, sets vibration strength and resets the layout. **Text** shows the layout as text, in the same format as the Android app, so a layout can be copied between the two. The layout is stored in the browser, per device.
+- **Phone keyboard** switches to the device's own keyboard (for other languages, autocorrect or voice typing). The keyboard symbol on its key bar switches back. The viewer remembers which one you used last.
+
+In trackpad mode the viewer also has the app's two missing gestures: tap, then touch again and drag, to hold the left button; and swipe with three fingers (left or right switches workspace with Ctrl+Alt+arrow, up is Super, down is Escape). When the picture is zoomed in, three fingers pan it instead. Two-finger scroll, pinch zoom, two-finger right click and long-press drag already existed.
+
+Not ported: the floating (movable) keyboard and the app's Auto pointer mode.
+
+Run the keyboard tests with Node 22 or newer:
+
+```bash
+node --test upstream/tailremote/tests/mesh-keyboard.test.mjs
+```
+
 ## Legacy functionality to preserve
 
 The original Tailscale-SSH source was audited separately. Important candidates include:
@@ -101,11 +121,11 @@ The original Tailscale-SSH source was audited separately. Important candidates i
 - Adaptive quality and encoder-selection logic from `meshstream.py`.
 - Existing browser controls and media diagnostics from `meshguestui.py`.
 - The authenticated input protocol and stateful input-release behaviour from `mesh_input.py`.
-- The editable Android keyboard, trackpad, and gesture implementation in `android/input-ui/`.
+- The editable Android keyboard, trackpad, and gesture implementation in `android/input-ui/` (keyboard and missing gestures ported to the browser viewer, see above).
 - Shared device/host models in `android/mesh-core/`.
 - SSH discovery, account selection, and command workflows from the original project.
 
-These are migration inputs, not yet copied into this repository. Their exact ownership, dependency, protocol, and license provenance will be checked before each import. The `meshphone.py` Termux/proot desktop workflow is a separate capability and is not the remote viewer.
+Except for the keyboard and gestures above, these are migration inputs that have not been copied into this repository. Their exact ownership, dependency, protocol, and license provenance will be checked before each import. The `meshphone.py` Termux/proot desktop workflow is a separate capability and is not the remote viewer.
 
 See [`docs/audit/legacy-feature-map.md`](docs/audit/legacy-feature-map.md).
 
@@ -115,7 +135,7 @@ Meshlyn is licensed under **GNU Affero General Public License v3.0 (AGPL-3.0)**;
 
 The imported TailRemote source retains its upstream attribution and license notices. Third-party components and additional notices are documented in [`upstream/tailremote/THIRD_PARTY_LICENSES.md`](upstream/tailremote/THIRD_PARTY_LICENSES.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-The upstream archive did not include Git metadata, so its exact commit SHA is not yet known. See [`upstream/tailremote/UPSTREAM.md`](upstream/tailremote/UPSTREAM.md). Do not treat the archive's branch name as a reproducible revision; pin the commit before the first release.
+The upstream archive did not include Git metadata. Its files match upstream commit `aeb64bb4d9c464598ba08d858b5579ca5a609117` (v2.5.1). See [`upstream/tailremote/UPSTREAM.md`](upstream/tailremote/UPSTREAM.md).
 
 ## Documentation update policy
 

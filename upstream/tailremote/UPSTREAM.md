@@ -7,7 +7,7 @@
 - Upstream docs: `README.upstream.md`, `CHANGELOG.upstream.md`, and `THIRD_PARTY_LICENSES.md`
 - Supplied archive root: `tailremote-main/`
 - Changelog in supplied archive: includes release section `v2.5.1 (2026-12-27)`
-- Exact Git commit SHA: **not available**; source ZIP contains no `.git` directory or commit metadata.
+- Exact Git commit SHA: `aeb64bb4d9c464598ba08d858b5579ca5a609117` (v2.5.1). The ZIP has no `.git` directory; this was established afterwards by comparing the ZIP with a clone of upstream, file for file, with no differences.
 
 ## Import policy
 
@@ -28,3 +28,10 @@ The source is retained as an upstream baseline. Do not remove copyright headers 
 1. `tailrtc/tests/session/audio.c`: keep the observed video-packet run length as diagnostic output, but remove its fixed `peak_burst <= 30` assertion. The test's synthetic audio producer is the same thread that drains the peer UDP socket. When that thread is descheduled, the native I/O thread can emit additional paced video batches before the next audio packet is enqueued. The packet-count assertion therefore measured test-thread scheduling, not a deterministic transport contract. The test still checks that audio is delivered promptly at startup, subsequent audio packets are delivered, the complete IDR frame is received, and the scenario completes within the existing 35 ms bound.
 
 The exact source delta is visible in the Meshlyn V2 version-control change for this file and is summarized in `patches/tailremote/README.md`. No runtime pacer code was changed by this downstream test adjustment.
+
+2. Browser viewer: the Meshlyn on-screen keyboard and two trackpad gestures, ported from the original Android app.
+   - Added: `web/mesh-keyboard.js`, `web/mesh-keyboard-layout.js`, `web/mesh-keyboard.LICENSE` (MIT, remote-hid), `tests/mesh-keyboard.test.mjs`.
+   - `web/mobile-ui.js`: the keyboard button opens the Meshlyn keyboard; switching to and from the device keyboard; keyboard inset.
+   - `web/input.js`: `keyChord()` and `typeText()` on the input controller.
+   - `web/input-touch.js`: tap-then-drag and three-finger swipe.
+   - `web/index.html`, `web/style.css`: the keyboard container and its styles.

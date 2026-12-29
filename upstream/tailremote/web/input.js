@@ -305,6 +305,20 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
       if (consumed.length) releaseLatchedCodes(consumed, emitKey);
     });
   }
+  // Meshlyn: tap a key with any set of modifiers held (on-screen keyboard and three-finger swipes).
+  function keyChord(modCodes, keyCode) {
+    const consumed = consumeLatched();
+    flushPendingTapRef?.();
+    queuedMove = null;
+    enqueue(() => {
+      const pressed = modCodes.filter((code) => !wireHeld.has(code));
+      for (const code of pressed) emitKey('down', code, 0);
+      emitKey('down', keyCode, 0);
+      emitKey('up', keyCode, 0);
+      for (const code of pressed.reverse()) emitKey('up', code, 0);
+      if (consumed.length) releaseLatchedCodes(consumed, emitKey);
+    });
+  }
   function toggleModifier(code) {
     if (!modifierBits[code]) return;
     if (latched.has(code)) {
@@ -622,6 +636,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     transmit,
     emitKey,
     enqueue,
+    keyChord,
     paste,
     keyTap,
     clearLatched,
@@ -703,6 +718,12 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
       return frame.top + anchorY * frame.height;
     },
     keyTap,
+    keyChord,
+    typeText(text) {
+      if (!text) return;
+      clearLatched(); // latched modifiers don't apply to typed characters
+      send({ type: 'text', text });
+    },
     keyCombo(modCode, keyCode) {
       const bit = modifierBits[modCode] || 0;
       const consumed = consumeLatched();

@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { createMeshKeyboard, preferredKeyboard, rememberKeyboard } from './mesh-keyboard.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -24,6 +25,45 @@ export function installMobileUI({
   const mouseButton = $('mouseButton');
   const keyBar = $('keyBar');
   const softKeyboard = $('softKeyboard');
+  const meshRoot = $('meshKeyboard');
+  const MESH_ROW_MARGIN = 44;
+
+  // Meshlyn: the on-screen keyboard. The phone's own keyboard stays one button away.
+  const meshKeyboard = touchViewer && meshRoot
+    ? createMeshKeyboard({
+        root: meshRoot,
+        input,
+        onResize: () => syncMeshInset(),
+        onSystemKeyboard: () => {
+          closeMeshKeyboard();
+          rememberKeyboard('system');
+          input.openSoftKeyboard();
+        },
+        onHide: () => closeMeshKeyboard(),
+      })
+    : null;
+  const meshOpen = () => Boolean(meshKeyboard?.isOpen());
+
+  function syncMeshInset() {
+    if (!meshOpen()) return;
+    zoom?.setKeyboardInset?.(meshRoot.offsetHeight, input.getAnchorClientY?.(), MESH_ROW_MARGIN);
+  }
+
+  function openMeshKeyboard() {
+    if (!meshKeyboard) return;
+    if (input.isSoftKeyboardOpen()) input.closeSoftKeyboard();
+    if (!keyBar.hidden) resetKeyboardUi();
+    meshKeyboard.open();
+    refreshTouchMode();
+    syncMeshInset();
+  }
+
+  function closeMeshKeyboard() {
+    if (!meshOpen()) return;
+    meshKeyboard.close();
+    zoom?.setKeyboardInset?.(0);
+    refreshTouchMode();
+  }
 
   function setClass(node, name, on) {
     if (!node?.classList) return;
@@ -49,7 +89,7 @@ export function installMobileUI({
     const prefs = getPrefs();
     if (!prefs) return;
     const mouseOn = prefs.touch !== 'direct';
-    const kbOpen = !keyBar.hidden;
+    const kbOpen = !keyBar.hidden || meshOpen();
     if (draggingCount === 0) {
       mouseDock.style.transition = '';
       mouseDock.style.transform = '';
@@ -354,7 +394,8 @@ export function installMobileUI({
     const rowHeight = keyBar.firstElementChild?.offsetHeight || 32;
     const rowMargin = rowHeight + 4;
     const inset = keyBar.hidden ? 0 : kbOffset + barHeight;
-    zoom?.setKeyboardInset?.(inset, input.getAnchorClientY?.(), rowMargin);
+    if (meshOpen()) syncMeshInset();
+    else zoom?.setKeyboardInset?.(inset, input.getAnchorClientY?.(), rowMargin);
   }
   if (touchViewer) {
     window.addEventListener('resize', syncKeyBarPosition);
@@ -370,6 +411,7 @@ export function installMobileUI({
     for (const [code, b] of modButtons) {
       b.setAttribute('aria-pressed', String(input.hasModifier(code)));
     }
+    meshKeyboard?.updateModifiers();
   };
 
   function buildKeyBar() {
@@ -466,12 +508,25 @@ export function installMobileUI({
       if (input.isAndroidProxy?.()) hideBtn.blur?.();
       else restoreStageFocus?.(hideBtn);
     };
+    if (meshKeyboard) {
+      const meshBtn = el('button', '\u2328', 'keyBarHide');
+      meshBtn.type = 'button';
+      meshBtn.setAttribute('aria-label', 'Meshlyn keyboard');
+      preventBlur(meshBtn);
+      meshBtn.onclick = () => {
+        rememberKeyboard('mesh');
+        resetKeyboardUi({ closeInput: true });
+        openMeshKeyboard();
+      };
+      botRow.append(meshBtn);
+    }
     botRow.append(hideBtn);
     keyBar.append(topRow, botRow);
   }
 
   function onSoftKeyboardOpened() {
     if (!touchViewer) return;
+    closeMeshKeyboard();
     cancelKbDismissTimer();
     hadVisibleKeyboard = false;
     const currentWidth = window.innerWidth || 0;
@@ -500,11 +555,10 @@ export function installMobileUI({
   const toggleSoftKeyboard = () => {
     input.flushPendingTap?.();
     closePanel();
-    if (input.isSoftKeyboardOpen()) {
-      input.closeSoftKeyboard();
-    } else {
-      input.openSoftKeyboard();
-    }
+    if (meshOpen()) closeMeshKeyboard();
+    else if (input.isSoftKeyboardOpen()) input.closeSoftKeyboard();
+    else if (meshKeyboard && preferredKeyboard() === 'mesh') openMeshKeyboard();
+    else input.openSoftKeyboard();
   };
   if (dockKeyboard) {
     dockKeyboard.onclick = (e) => {

@@ -15,4 +15,11 @@ The imported source retains its upstream copyright headers and notices. Meshlyn-
 
 ## Legacy Tailscale-SSH project
 
-The original Tailscale-SSH archive is used as a reference for feature migration. Its source has not been copied into this initial import. Before copying a legacy file, review its authorship, embedded notices, dependencies, and any third-party components. An AGPL license at the Meshlyn repository root does not erase or override third-party license terms that apply to individual files.
+The original Tailscale-SSH archive is used as a reference for feature migration. Apart from the keyboard port below, its source has not been copied into this repository. Before copying a legacy file, review its authorship, embedded notices, dependencies, and any third-party components. An AGPL license at the Meshlyn repository root does not erase or override third-party license terms that apply to individual files.
+
+## remote-hid (on-screen keyboard)
+
+`upstream/tailremote/web/mesh-keyboard.js` and `mesh-keyboard-layout.js` are a JavaScript port of the keyboard in the Tailscale-SSH `android/input-ui/` module, which was copied from https://github.com/franc417/remote-hid at commit `1d8377c`.
+
+- License: MIT, Copyright (c) 2026 remote-hid contributors
+- License text: `upstream/tailremote/web/mesh-keyboard.LICENSE`
