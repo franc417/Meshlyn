@@ -30,6 +30,7 @@ upstream/tailremote/
   *.upstream   Preserved upstream documentation and changelog
 
 docs/
+  remodel-plan.md  The remodel plan and its phases
   decisions/   Architecture decision records
   audit/       Findings from the original Tailscale-SSH source archive
 scripts/       Reproducible local build/test entry points
