@@ -512,7 +512,7 @@ static void test_settings_persistence(void) {
     const char *bad_port_json = "{\"directNetwork\":{\"enabled\":true,\"port\":4294974740,\"token\":\"abc\"}}";
     CHECK(tr_settings_write_atomic_0600(settings_tmp, bad_port_json, strlen(bad_port_json)));
     tr_settings_load_direct(&loaded);
-    CHECK(loaded.enabled == true && loaded.port == 7444);
+    CHECK(loaded.enabled == true && loaded.port == TR_DIRECT_DEFAULT_PORT);
 
     unlink(settings_tmp);
     unlink(settings_lock);

@@ -1,3 +1,4 @@
+#include "tr_tailscale.h"
 #include "tr_panel_state.h"
 #include "host/tr_update.h"
 #include "tr_capture.h"
@@ -51,7 +52,7 @@ static bool is_short_direct_token(const char *tok) {
 }
 
 void tr_panel_update_direct_url_and_qr(tr_panel_state_t *st) {
-    if (st->direct_port == 0) st->direct_port = 7444;
+    if (st->direct_port == 0) st->direct_port = TR_DIRECT_DEFAULT_PORT;
 
     if (!st->direct_enabled || !st->direct_token[0] || st->direct_addr_count == 0) {
         st->direct_url[0] = '\0';
@@ -87,7 +88,7 @@ void tr_panel_update_direct_url_and_qr(tr_panel_state_t *st) {
     }
 }
 
-static const char *const k_systemd_service_name = "tailremote-host.service";
+static const char *const k_systemd_service_name = "meshlyn-host.service";
 
 typedef enum {
     AUTOSTART_SD_UNAVAILABLE = 0,
@@ -142,12 +143,12 @@ static bool autostart_sd_run(const char *action, const char *unit) {
 static bool autostart_desktop_path(char *out, size_t cap) {
     const char *xdg = getenv("XDG_CONFIG_HOME");
     if (xdg && xdg[0]) {
-        int n = snprintf(out, cap, "%s/autostart/tailremote.desktop", xdg);
+        int n = snprintf(out, cap, "%s/autostart/meshlyn.desktop", xdg);
         return n > 0 && (size_t)n < cap;
     }
     const char *home = getenv("HOME");
     if (!home || !home[0]) return false;
-    int n = snprintf(out, cap, "%s/.config/autostart/tailremote.desktop", home);
+    int n = snprintf(out, cap, "%s/.config/autostart/meshlyn.desktop", home);
     return n > 0 && (size_t)n < cap;
 }
 
@@ -229,16 +230,21 @@ bool tr_panel_autostart_set_enabled(bool enable) {
         *slash = '\0';
         mkdir_parents(dir);
     }
-    const char *exec_bin = (access("/usr/bin/tailremote", X_OK) == 0)
-                               ? "/usr/bin/tailremote"
-                               : "tailremote";
+    /* Start this build at login, not whatever else is installed. */
+    char self_bin[PATH_MAX];
+    ssize_t self_len = readlink("/proc/self/exe", self_bin, sizeof(self_bin) - 1);
+    const char *exec_bin = "meshlyn";
+    if (self_len > 0) {
+        self_bin[self_len] = '\0';
+        exec_bin = self_bin;
+    }
     FILE *fp = fopen(path, "w");
     if (!fp) return false;
     fprintf(fp,
             "[Desktop Entry]\n"
             "Type=Application\n"
-            "Name=TailRemote\n"
-            "Exec=%s up\n"
+            "Name=Meshlyn\n"
+            "Exec=\"%s\" up\n"
             "X-GNOME-Autostart-enabled=true\n",
             exec_bin);
     fclose(fp);
@@ -417,7 +423,7 @@ static bool fetch_local_status_port(uint16_t port, tr_panel_state_t *st) {
     const tr_jv_t *dn = tr_jv_get(root, "direct");
     if (tr_jv_is_obj(dn)) {
         st->direct_enabled = tr_jv_bool(tr_jv_get(dn, "enabled"), false);
-        int64_t dp = tr_jv_i64(tr_jv_get(dn, "port"), 7444);
+        int64_t dp = tr_jv_i64(tr_jv_get(dn, "port"), TR_DIRECT_DEFAULT_PORT);
         if (dp > 0 && dp <= 65535) st->direct_port = (uint16_t)dp;
         const char *dtok = tr_jv_str(tr_jv_get(dn, "token"), NULL);
         if (dtok) snprintf(st->direct_token, sizeof(st->direct_token), "%s", dtok);
@@ -501,14 +507,14 @@ static void populate_mock_peers(tr_panel_state_t *st) {
 
     snprintf(st->peers[0].hostname, sizeof(st->peers[0].hostname), "macbook-pro");
     snprintf(st->peers[0].dns, sizeof(st->peers[0].dns), "macbook-pro.tail9a2f.ts.net");
-    snprintf(st->peers[0].url, sizeof(st->peers[0].url), "https://macbook-pro.tail9a2f.ts.net:7443");
+    snprintf(st->peers[0].url, sizeof(st->peers[0].url), "https://macbook-pro.tail9a2f.ts.net:7463");
     st->peers[0].online = true;
     st->peers[0].is_relayed = false;
     st->peers[0].latency_ms = 11;
 
     snprintf(st->peers[1].hostname, sizeof(st->peers[1].hostname), "studio-desktop");
     snprintf(st->peers[1].dns, sizeof(st->peers[1].dns), "studio-desktop.tail9a2f.ts.net");
-    snprintf(st->peers[1].url, sizeof(st->peers[1].url), "https://studio-desktop.tail9a2f.ts.net:7443");
+    snprintf(st->peers[1].url, sizeof(st->peers[1].url), "https://studio-desktop.tail9a2f.ts.net:7463");
     snprintf(st->peers[1].relay, sizeof(st->peers[1].relay), "sjc");
     st->peers[1].online = true;
     st->peers[1].is_relayed = true;
@@ -517,7 +523,7 @@ static void populate_mock_peers(tr_panel_state_t *st) {
 
     snprintf(st->peers[2].hostname, sizeof(st->peers[2].hostname), "thinkpad-x1");
     snprintf(st->peers[2].dns, sizeof(st->peers[2].dns), "thinkpad-x1.tail9a2f.ts.net");
-    snprintf(st->peers[2].url, sizeof(st->peers[2].url), "https://thinkpad-x1.tail9a2f.ts.net:7443");
+    snprintf(st->peers[2].url, sizeof(st->peers[2].url), "https://thinkpad-x1.tail9a2f.ts.net:7463");
     st->peers[2].online = false;
     st->peers[2].can_wake = true;
     st->peers[2].latency_ms = -1;
@@ -530,7 +536,7 @@ void tr_panel_init_state_defaults(tr_panel_state_t *st) {
         snprintf(st->version, sizeof(st->version), "%s", TAILREMOTE_VERSION);
     }
     if (st->direct_port == 0) {
-        st->direct_port = 7444;
+        st->direct_port = TR_DIRECT_DEFAULT_PORT;
     }
     if (!st->hostname[0]) {
         char hbuf[128] = { 0 };
@@ -547,7 +553,7 @@ void tr_panel_refresh_live_state(tr_panel_state_t *st, uint16_t host_port, bool 
         snprintf(st->version, sizeof(st->version), "%s", TAILREMOTE_VERSION);
     }
     if (st->direct_port == 0) {
-        st->direct_port = 7444;
+        st->direct_port = TR_DIRECT_DEFAULT_PORT;
     }
 
     if (!fuzz_mode) {
@@ -555,7 +561,7 @@ void tr_panel_refresh_live_state(tr_panel_state_t *st, uint16_t host_port, bool 
     }
 
     st->host_running = false;
-    uint16_t p1 = host_port ? host_port : 7442;
+    uint16_t p1 = host_port ? host_port : TR_HTTP_DEFAULT_PORT;
     if (!fetch_local_status_port(p1, st) && p1 != TR_TS_DEFAULT_HTTPS_PORT) {
         (void)fetch_local_status_port(TR_TS_DEFAULT_HTTPS_PORT, st);
     }
@@ -682,7 +688,7 @@ bool tr_panel_merge_live_state(tr_panel_state_t *dst, const tr_panel_state_t *sr
 void tr_panel_populate_preview_state(tr_panel_state_t *st) {
     memset(st, 0, sizeof(*st));
     snprintf(st->hostname, sizeof(st->hostname), "omarchy-workstation");
-    snprintf(st->url, sizeof(st->url), "https://omarchy-workstation.tail9a2f.ts.net:7443");
+    snprintf(st->url, sizeof(st->url), "https://omarchy-workstation.tail9a2f.ts.net:7463");
     snprintf(st->version, sizeof(st->version), "%s", TAILREMOTE_VERSION);
     st->host_running = true;
     st->active_sessions = 0;
@@ -701,7 +707,7 @@ void tr_panel_populate_preview_state(tr_panel_state_t *st) {
 
     st->share_tab = TR_TAB_TAILSCALE;
     st->direct_enabled = false;
-    st->direct_port = 7444;
+    st->direct_port = TR_DIRECT_DEFAULT_PORT;
     snprintf(st->direct_token, sizeof(st->direct_token), "a8f3c92e1b4d7065");
     snprintf(st->direct_addrs[0], sizeof(st->direct_addrs[0]), "192.168.1.42");
     st->direct_addr_count = 1;
@@ -712,7 +718,7 @@ void tr_panel_populate_preview_state(tr_panel_state_t *st) {
     /* Peer 0: Online direct low-latency */
     snprintf(st->peers[0].hostname, sizeof(st->peers[0].hostname), "macbook-pro");
     snprintf(st->peers[0].dns, sizeof(st->peers[0].dns), "macbook-pro.tail9a2f.ts.net");
-    snprintf(st->peers[0].url, sizeof(st->peers[0].url), "https://macbook-pro.tail9a2f.ts.net:7443");
+    snprintf(st->peers[0].url, sizeof(st->peers[0].url), "https://macbook-pro.tail9a2f.ts.net:7463");
     st->peers[0].online = true;
     st->peers[0].is_relayed = false;
     st->peers[0].latency_ms = 11;
@@ -720,7 +726,7 @@ void tr_panel_populate_preview_state(tr_panel_state_t *st) {
     /* Peer 1: Online DERP relayed */
     snprintf(st->peers[1].hostname, sizeof(st->peers[1].hostname), "studio-desktop");
     snprintf(st->peers[1].dns, sizeof(st->peers[1].dns), "studio-desktop.tail9a2f.ts.net");
-    snprintf(st->peers[1].url, sizeof(st->peers[1].url), "https://studio-desktop.tail9a2f.ts.net:7443");
+    snprintf(st->peers[1].url, sizeof(st->peers[1].url), "https://studio-desktop.tail9a2f.ts.net:7463");
     snprintf(st->peers[1].relay, sizeof(st->peers[1].relay), "sjc");
     st->peers[1].online = true;
     st->peers[1].is_relayed = true;
@@ -730,7 +736,7 @@ void tr_panel_populate_preview_state(tr_panel_state_t *st) {
     /* Peer 2: Offline wakeable */
     snprintf(st->peers[2].hostname, sizeof(st->peers[2].hostname), "thinkpad-x1");
     snprintf(st->peers[2].dns, sizeof(st->peers[2].dns), "thinkpad-x1.tail9a2f.ts.net");
-    snprintf(st->peers[2].url, sizeof(st->peers[2].url), "https://thinkpad-x1.tail9a2f.ts.net:7443");
+    snprintf(st->peers[2].url, sizeof(st->peers[2].url), "https://thinkpad-x1.tail9a2f.ts.net:7463");
     st->peers[2].online = false;
     st->peers[2].can_wake = true;
     st->peers[2].latency_ms = -1;

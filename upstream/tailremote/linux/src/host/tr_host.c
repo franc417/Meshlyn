@@ -1,3 +1,4 @@
+#include "tr_tailscale.h"
 #include "tr_host_internal.h"
 #include "tr_serve_error_log.h"
 #include "tr_settings.h"

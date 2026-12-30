@@ -10,7 +10,11 @@
 extern "C" {
 #endif
 
-#define TR_DIRECT_DEFAULT_PORT 7444
+/* Meshlyn keeps its own name, ports and folders so it cannot be mistaken for, or
+ * collide with, a stock TailRemote install on the same computer. */
+#define TR_APP_SERVICE "meshlyn-host.service"
+#define TR_HTTP_DEFAULT_PORT 7462
+#define TR_DIRECT_DEFAULT_PORT 7464
 #define TR_LOCAL_KEY_HEADER "X-TailRemote-Local"
 #define TR_LOCAL_KEY_BYTES 32
 #define TR_LOCAL_KEY_HEX_LEN (TR_LOCAL_KEY_BYTES * 2)

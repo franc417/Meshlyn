@@ -45,51 +45,72 @@ static bool dir_has_index(const char *dir) {
     return stat(p, &st) == 0 && S_ISREG(st.st_mode);
 }
 
+/* Find Meshlyn's own web files. Never fall back to a stock Meshlyn install or
+ * to whatever folder the program was started from: either one silently serves a
+ * different interface. */
 static void resolve_default_web_dir(char *out, size_t cap) {
+    char exe_dir[PATH_MAX];
+    char beside[PATH_MAX + 32] = "";
+    char installed[PATH_MAX + 32] = "";
+    ssize_t len = readlink("/proc/self/exe", exe_dir, sizeof(exe_dir) - 1);
+    if (len > 0) {
+        exe_dir[len] = '\0';
+        char *slash = strrchr(exe_dir, '/');
+        if (slash) {
+            *slash = '\0';
+            snprintf(beside, sizeof(beside), "%s/web", exe_dir);
+            snprintf(installed, sizeof(installed), "%s/../share/meshlyn/web", exe_dir);
+        }
+    }
     const char *candidates[] = {
-        "web",
-        "../web",
-        "/usr/share/tailremote/web",
-        "/usr/local/share/tailremote/web",
+        beside,
+        installed,
+#ifdef MESHLYN_SOURCE_WEB_DIR
+        MESHLYN_SOURCE_WEB_DIR,
+#endif
+        "/usr/local/share/meshlyn/web",
+        "/usr/share/meshlyn/web",
     };
     for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); ++i) {
         if (dir_has_index(candidates[i])) {
-            snprintf(out, cap, "%s", candidates[i]);
+            char tidy[PATH_MAX];
+            snprintf(out, cap, "%s",
+                     realpath(candidates[i], tidy) ? tidy : candidates[i]);
             return;
         }
     }
-    snprintf(out, cap, "web");
+    snprintf(out, cap, "%s", beside);
 }
 
 static void print_help(void) {
     printf(
-        "TailRemote %s (Linux / Omarchy native host)\n\n"
+        "Meshlyn %s (Linux / Omarchy native host)\n\n"
         "Usage:\n"
-        "  tailremote                         Open the native Wayland Hub UI (or 'up' when headless)\n"
-        "  tailremote start                   Start tailremote-host.service and wait until ready\n"
-        "  tailremote stop                    Stop the running TailRemote host\n"
-        "  tailremote status                  Show host status, URL, displays, and diagnostics\n"
-        "  tailremote direct on [--port N]    Enable Direct Network (LAN / VPN) listener\n"
-        "  tailremote direct off              Disable Direct Network listener\n"
-        "  tailremote direct rotate-token     Generate a new Direct Network access token\n"
-        "  tailremote direct port <N>         Set Direct Network listener port\n"
-        "  tailremote direct status           Show Direct Network status and share URLs\n"
-        "  tailremote direct token            Print the Direct Network access token\n"
-        "  tailremote update [--check]        Check for updates and install if available\n"
-        "  tailremote wake <peer|mac> [--broadcast <ip>]\n"
+        "  meshlyn                         Open the native Wayland Hub UI (or 'up' when headless)\n"
+        "  meshlyn start                   Start meshlyn-host.service and wait until ready\n"
+        "  meshlyn stop                    Stop the running Meshlyn host\n"
+        "  meshlyn status                  Show host status, URL, displays, and diagnostics\n"
+        "  meshlyn direct on [--port N]    Enable Direct Network (LAN / VPN) listener\n"
+        "  meshlyn direct off              Disable Direct Network listener\n"
+        "  meshlyn direct rotate-token     Generate a new Direct Network access token\n"
+        "  meshlyn direct port <N>         Set Direct Network listener port\n"
+        "  meshlyn direct status           Show Direct Network status and share URLs\n"
+        "  meshlyn direct token            Print the Direct Network access token\n"
+        "  meshlyn update [--check]        Check for updates and install if available\n"
+        "  meshlyn wake <peer|mac> [--broadcast <ip>]\n"
         "                                     Send Wake-on-LAN packet to an offline peer or MAC\n"
-        "  tailremote panel [options]         Open the native Wayland / Omarchy Hub UI\n"
-        "  tailremote up [options]            Run the TailRemote host server in the foreground\n"
-        "  tailremote --version, -v           Print version\n"
-        "  tailremote --help, -h              Show this help\n\n"
+        "  meshlyn panel [options]         Open the native Wayland / Omarchy Hub UI\n"
+        "  meshlyn up [options]            Run the Meshlyn host server in the foreground\n"
+        "  meshlyn --version, -v           Print version\n"
+        "  meshlyn --help, -h              Show this help\n\n"
         "Options for 'panel':\n"
-        "  --port <N>                         Local host HTTP port to query (default: 7442)\n"
+        "  --port <N>                         Local host HTTP port to query (default: 7462)\n"
         "  --theme <colors.toml>              Override Omarchy theme palette file\n"
         "  --render-preview <out.png>         Render headless 2x HiDPI PNG screenshot and exit\n"
         "  --scale <1..4>                     Scale factor for --render-preview (default: 2)\n\n"
         "Options for 'up':\n"
-        "  --port <N>                         Local HTTP listen port (default: 7442)\n"
-        "  --https-port <N>                   Tailscale Serve HTTPS port (default: 7443)\n"
+        "  --port <N>                         Local HTTP listen port (default: 7462)\n"
+        "  --https-port <N>                   Tailscale Serve HTTPS port (default: 7463)\n"
         "  --web-dir <DIR>                    Path to web/ static assets\n"
         "  --headless                         Create a headless Hyprland output if no display exists\n"
         "  --direct                           Direct Network mode (0.0.0.0 + session token auth)\n"
@@ -304,7 +325,7 @@ static void print_local_diagnostics(void) {
     const char *portal_state = tr_diag_probe_portal();
     printf("Subsystems: pipewire=%s, portal=%s, wl-clipboard=%s\n",
            pw_state, portal_state, has_wl_clip ? "ok" : "missing");
-    printf("Logs:       journalctl --user -u tailremote-host.service -n 50 --no-pager\n");
+    printf("Logs:       journalctl --user -u meshlyn-host.service -n 50 --no-pager\n");
 }
 
 static void append_meta(char *buf, size_t cap, size_t *len, const char *part) {
@@ -334,7 +355,7 @@ static const char *detect_platform_tag(const tr_jv_t *status_root) {
 }
 
 static int cmd_status(int argc, char **argv) {
-    uint16_t port = 7442;
+    uint16_t port = TR_HTTP_DEFAULT_PORT;
     for (int i = 0; i < argc; ++i) {
         if (strcmp(argv[i], "--port") == 0 && i + 1 < argc) {
             int v = atoi(argv[++i]);
@@ -345,11 +366,11 @@ static int cmd_status(int argc, char **argv) {
     status_query_err_t qerr = STATUS_Q_OK;
     tr_jv_t *root = query_local_status(port, &qerr);
 
-    printf("TailRemote %s (%s)\n", TAILREMOTE_VERSION, detect_platform_tag(root));
+    printf("Meshlyn %s (%s)\n", TAILREMOTE_VERSION, detect_platform_tag(root));
 
     if (!root) {
         if (qerr == STATUS_Q_NOT_RUNNING) {
-            printf("Status:     Not running (start with: systemctl --user start tailremote-host.service)\n");
+            printf("Status:     Not running (start with: systemctl --user start meshlyn-host.service)\n");
         } else if (qerr == STATUS_Q_TIMEOUT) {
             printf("Status:     Unresponsive (timed out querying 127.0.0.1:%u/api/status)\n", (unsigned)port);
         } else {
@@ -512,7 +533,7 @@ static int cmd_status(int argc, char **argv) {
 static int cmd_up(int argc, char **argv) {
     tr_host_config_t cfg;
     memset(&cfg, 0, sizeof(cfg));
-    cfg.port = 7442;
+    cfg.port = TR_HTTP_DEFAULT_PORT;
     cfg.https_port = TR_TS_DEFAULT_HTTPS_PORT;
 
     char default_web[PATH_MAX];
@@ -564,7 +585,7 @@ static int cmd_up(int argc, char **argv) {
 
     tr_host_t *host = tr_host_create(&cfg);
     if (!host) {
-        fprintf(stderr, "Failed to initialize TailRemote host\n");
+        fprintf(stderr, "Failed to initialize Meshlyn host\n");
         return 1;
     }
     if (tr_host_start(host) != 0) {
@@ -573,7 +594,8 @@ static int cmd_up(int argc, char **argv) {
         return 1;
     }
 
-    printf("TailRemote %s running\n", TAILREMOTE_VERSION);
+    printf("Meshlyn %s running\n", TAILREMOTE_VERSION);
+    printf("  Web files:  %s\n", cfg.web_dir);
     printf("  Local HTTP: http://%s:%u\n",
            cfg.direct_mode ? "0.0.0.0" : "127.0.0.1",
            (unsigned)tr_host_http_port(host));
@@ -589,7 +611,7 @@ static int cmd_up(int argc, char **argv) {
         nanosleep(&ts, NULL);
     }
 
-    printf("\nShutting down TailRemote...\n");
+    printf("\nShutting down Meshlyn...\n");
     tr_host_destroy(host);
     return 0;
 }
@@ -597,7 +619,7 @@ static int cmd_up(int argc, char **argv) {
 static int cmd_panel(int argc, char **argv) {
     tr_panel_config_t cfg;
     memset(&cfg, 0, sizeof(cfg));
-    cfg.host_port = 7442;
+    cfg.host_port = TR_HTTP_DEFAULT_PORT;
     cfg.preview_scale = 2;
 
     for (int i = 0; i < argc; ++i) {
@@ -673,7 +695,7 @@ int main(int argc, char **argv) {
         return cmd_up(0, NULL);
     }
     if (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-v") == 0) {
-        printf("tailremote %s (%s)\n", TAILREMOTE_VERSION, detect_platform_tag(NULL));
+        printf("meshlyn %s (%s)\n", TAILREMOTE_VERSION, detect_platform_tag(NULL));
         return 0;
     }
     if (strcmp(argv[1], "help") == 0 || strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0) {

@@ -36,3 +36,11 @@ The exact source delta is visible in the Meshlyn V2 version-control change for t
    - `web/input-touch.js`: tap-then-drag and three-finger swipe.
    - `web/index.html`, `web/style.css`: the keyboard container and its styles.
    - Phone landscape: the keyboard floats over the picture, and the toolbar's full-screen button is no longer hidden in landscape touch mode (`web/style.css`, `web/mobile-ui.js`).
+
+3. Meshlyn's own identity, so a stock TailRemote on the same computer cannot be shown or driven by mistake.
+   - `linux/CMakeLists.txt`: output name `meshlyn`; compile-time path of the source web folder.
+   - `linux/src/main.c`: web files are looked up next to the program, in the clone, then in `share/meshlyn`; never in TailRemote's folders or the current folder.
+   - Ports 7462 / 7463 / 7464, settings folder `meshlyn`, service `meshlyn-host.service`, window id and visible name (`linux/src/{tr_settings,tr_tailscale}.[ch]`, `cli/`, `panel/`, `wol/`, `host/`).
+   - `linux/src/host/tr_update.h`: no default update address.
+   - Visible name in the viewer and its translations (`web/`).
+   - `linux/tests/` expectations updated for the new names and ports.

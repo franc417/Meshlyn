@@ -9,7 +9,9 @@
 extern "C" {
 #endif
 
-#define TR_UPDATE_DEFAULT_URL "https://updates.tailremote.com/latest.json"
+/* Empty on purpose: installing an upstream TailRemote release would replace
+ * Meshlyn with TailRemote. TAILREMOTE_UPDATE_URL still overrides for tests. */
+#define TR_UPDATE_DEFAULT_URL ""
 
 typedef struct {
     bool available;

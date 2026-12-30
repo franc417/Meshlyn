@@ -1,3 +1,4 @@
+#include "tr_tailscale.h"
 #include "tr_wol_internal.h"
 #include "tr_settings.h"
 #include "util/tr_curl.h"
@@ -63,8 +64,10 @@ int tr_wol_relay_https_timeout(const char *peer_dns, const char *mac, const char
 
     char url[340];
     char origin_hdr[340];
-    snprintf(url, sizeof(url), "https://%s:7443/api/wake", peer_dns);
-    snprintf(origin_hdr, sizeof(origin_hdr), "Origin: https://%s:7443", peer_dns);
+    snprintf(url, sizeof(url), "https://%s:%u/api/wake", peer_dns,
+             (unsigned)TR_TS_DEFAULT_HTTPS_PORT);
+    snprintf(origin_hdr, sizeof(origin_hdr), "Origin: https://%s:%u", peer_dns,
+             (unsigned)TR_TS_DEFAULT_HTTPS_PORT);
 
     void *hdrs = NULL;
     hdrs = curl->slist_append(hdrs, origin_hdr);
@@ -148,7 +151,8 @@ size_t tr_wol_probe_online_peers_deadline(const char *const *peer_ids,
         snprintf(m->id, sizeof(m->id), "%s", (peer_ids && peer_ids[i]) ? peer_ids[i] : "");
         snprintf(m->name, sizeof(m->name), "%s", (peer_names && peer_names[i]) ? peer_names[i] : "");
         snprintf(m->dns, sizeof(m->dns), "%s", peer_dns[i]);
-        snprintf(m->url, sizeof(m->url), "https://%s:7443/api/device", peer_dns[i]);
+        snprintf(m->url, sizeof(m->url), "https://%s:%u/api/device", peer_dns[i],
+                 (unsigned)TR_TS_DEFAULT_HTTPS_PORT);
     }
     if (job_count == 0) { free(meta); return 0; }
 

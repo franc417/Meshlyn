@@ -1,3 +1,4 @@
+#include "tr_settings.h"
 #include "cli/tr_cli.h"
 #include "host/tr_update.h"
 #include "tr_proc.h"
@@ -20,7 +21,7 @@
 #define TAILREMOTE_VERSION "2.0.0"
 #endif
 
-static const char *const k_service_name = "tailremote-host.service";
+static const char *const k_service_name = "meshlyn-host.service";
 
 static void sleep_ms(int ms) {
     struct timespec ts = { ms / 1000, (long)(ms % 1000) * 1000000L };
@@ -48,7 +49,7 @@ int tr_cli_cmd_start(int argc, char **argv) {
     uint16_t port = tr_cli_host_port();
     for (int i = 0; i < argc; ++i) {
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
-            printf("Usage: tailremote start\n");
+            printf("Usage: meshlyn start\n");
             return 0;
         }
         char msg[160];
@@ -64,7 +65,7 @@ int tr_cli_cmd_start(int argc, char **argv) {
     }
 
     if (!tr_proc_find_in_path("systemctl")) {
-        return tr_cli_fail("systemctl is not available. Start the host directly with `tailremote up`.");
+        return tr_cli_fail("systemctl is not available. Start the host directly with `meshlyn up`.");
     }
 
     const char *sd_argv[] = { "systemctl", "--user", "start", k_service_name, NULL };
@@ -106,7 +107,7 @@ int tr_cli_cmd_start(int argc, char **argv) {
     }
 
     char msg[128];
-    snprintf(msg, sizeof(msg), "Timed out waiting for TailRemote host on 127.0.0.1:%u.", (unsigned)port);
+    snprintf(msg, sizeof(msg), "Timed out waiting for Meshlyn host on 127.0.0.1:%u.", (unsigned)port);
     return tr_cli_fail(msg);
 }
 
@@ -148,8 +149,8 @@ static bool pid_matches_tailremote_exe(int pid_num, const struct stat *self_exe_
 
     const char *slash = strrchr(link_buf, '/');
     const char *base = slash ? slash + 1 : link_buf;
-    return strcmp(base, "tailremote") == 0 ||
-           strcmp(base, "tailremote (deleted)") == 0;
+    return strcmp(base, "meshlyn") == 0 ||
+           strcmp(base, "meshlyn (deleted)") == 0;
 }
 
 static bool proc_has_wayland_display(int pid_num) {
@@ -205,12 +206,12 @@ static bool match_tailremote_host_cmdline(int pid_num, const char *buf, size_t l
     if (argc < 1) return false;
 
     if (argc == 1) {
-        return target_port == 7442 && !proc_has_wayland_display(pid_num);
+        return target_port == TR_HTTP_DEFAULT_PORT && !proc_has_wayland_display(pid_num);
     }
 
     if (strcmp(argv[1], "up") != 0) return false;
 
-    uint16_t proc_port = 7442;
+    uint16_t proc_port = TR_HTTP_DEFAULT_PORT;
     for (size_t i = 2; i + 1 < argc; ++i) {
         if (strcmp(argv[i], "--port") == 0) {
             int p = 0;
@@ -287,7 +288,7 @@ int tr_cli_cmd_stop(int argc, char **argv) {
     uint16_t port = tr_cli_host_port();
     for (int i = 0; i < argc; ++i) {
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
-            printf("Usage: tailremote stop [--port <N>]\n");
+            printf("Usage: meshlyn stop [--port <N>]\n");
             return 0;
         }
         if (strcmp(argv[i], "--port") == 0) {
@@ -328,7 +329,7 @@ int tr_cli_cmd_stop(int argc, char **argv) {
         stopped = true;
     }
 
-    printf("%s\n", stopped ? "Stopped TailRemote." : "TailRemote is not running.");
+    printf("%s\n", stopped ? "Stopped Meshlyn." : "Meshlyn is not running.");
     return 0;
 }
 
@@ -352,7 +353,7 @@ int tr_cli_cmd_update(int argc, char **argv) {
     bool check_only = false;
     for (int i = 0; i < argc; ++i) {
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
-            printf("Usage: tailremote update [--check]\n");
+            printf("Usage: meshlyn update [--check]\n");
             return 0;
         }
         if (strcmp(argv[i], "--check") == 0) {

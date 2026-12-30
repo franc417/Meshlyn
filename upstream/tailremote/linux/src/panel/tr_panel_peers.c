@@ -1,3 +1,4 @@
+#include "tr_tailscale.h"
 #include "tr_panel_internal.h"
 #include "tr_json.h"
 #include "util/tr_curl.h"

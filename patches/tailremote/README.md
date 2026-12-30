@@ -7,3 +7,5 @@ This directory records local, narrowly scoped changes to the vendored TailRemote
 The Linux host CMake fix is an import-completeness correction, not an upstream source patch: `tests/media/media_clock_contract.c` is copied from the supplied TailRemote archive because `linux/CMakeLists.txt` references it as a sibling source file.
 
 The browser viewer changes (on-screen keyboard and gestures) have no separate patch file: the Git history of `upstream/tailremote/web/` is the record, and `upstream/tailremote/UPSTREAM.md` lists the files.
+
+The Meshlyn identity change (program name, ports, folders, web lookup, visible name, update checks off) likewise has no patch file; `upstream/tailremote/UPSTREAM.md` lists the files.

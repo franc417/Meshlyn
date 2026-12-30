@@ -59,4 +59,4 @@ cmake -S "$SOURCE" -B "$BUILD_DIR" -G Ninja \
   -DBUILD_TESTING=ON
 cmake --build "$BUILD_DIR" --parallel "$JOBS"
 ctest --test-dir "$BUILD_DIR" --output-on-failure
-printf '\nBuilt upstream baseline executable: %s/tailremote\n' "$BUILD_DIR"
+printf '\nBuilt Meshlyn: %s/meshlyn\nRun it with:   %s/meshlyn up\n' "$BUILD_DIR" "$BUILD_DIR"

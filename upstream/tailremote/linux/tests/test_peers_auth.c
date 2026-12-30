@@ -172,7 +172,7 @@ static void assert_peer_row_json(const char *body) {
     assert(strcmp(tr_jv_str(tr_jv_get(row, "name"), ""), "Studio") == 0);
     assert(strcmp(tr_jv_str(tr_jv_get(row, "dns"), ""), "studio.ts.net") == 0);
     assert(strcmp(tr_jv_str(tr_jv_get(row, "os"), ""), "macOS") == 0);
-    assert(strcmp(tr_jv_str(tr_jv_get(row, "url"), ""), "https://studio.ts.net:7443") == 0);
+    assert(strcmp(tr_jv_str(tr_jv_get(row, "url"), ""), "https://studio.ts.net:7463") == 0);
     assert(strcmp(tr_jv_str(tr_jv_get(row, "deviceType"), ""), "desktop") == 0);
     assert(tr_jv_bool(tr_jv_get(row, "available"), true) == false);
     assert(tr_jv_bool(tr_jv_get(row, "canWake"), false) == true);
@@ -296,7 +296,7 @@ int main(void) {
     assert(slow >= 0);
     int reuse = 1;
     setsockopt(slow, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
-    struct sockaddr_in slow_addr = {.sin_family = AF_INET, .sin_port = htons(7443)};
+    struct sockaddr_in slow_addr = {.sin_family = AF_INET, .sin_port = htons(7463)};
     slow_addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     assert(bind(slow, (struct sockaddr *)&slow_addr, sizeof(slow_addr)) == 0);
     assert(listen(slow, 16) == 0);

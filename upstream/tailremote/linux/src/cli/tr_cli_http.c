@@ -42,7 +42,7 @@ uint16_t tr_cli_host_port(void) {
     if (env && env[0] && tr_cli_parse_int_strict(env, &p) && p > 0 && p <= 65535) {
         return (uint16_t)p;
     }
-    return 7442;
+    return TR_HTTP_DEFAULT_PORT;
 }
 
 tr_cli_http_err_t tr_cli_local_http(uint16_t port, const char *method, const char *path,

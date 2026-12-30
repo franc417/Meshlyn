@@ -218,6 +218,10 @@ set(TR_LINUX_SOURCES
 )
 
 add_executable(tailremote ${TR_LINUX_SOURCES})
+# Meshlyn: separate program name, and the source web folder for builds from a clone.
+set_target_properties(tailremote PROPERTIES OUTPUT_NAME meshlyn)
+target_compile_definitions(tailremote PRIVATE
+  MESHLYN_SOURCE_WEB_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../web")
 target_include_directories(tailremote PRIVATE
   ${DRM_INCLUDE_DIRS}
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
