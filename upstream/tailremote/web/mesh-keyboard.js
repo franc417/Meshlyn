@@ -14,7 +14,12 @@ const SIZE_KEY = 'meshlyn.keyboard.size';
 const PLACE_KEY = 'meshlyn.keyboard.place';
 // A phone held sideways has no room for a docked keyboard, so there it floats over the picture.
 const FLOATING_QUERY = '(orientation: landscape) and (max-height: 520px)';
-const SIZES = { small: { width: 0.58, height: 0.5 }, big: { width: 0.82, height: 0.66 } };
+// Sideways sizing copied from the Android app: the full-width keyboard is scaled
+// down as one piece. Big is at most half the screen high; small is 70% of big.
+const BIG_HEIGHT_SHARE = 0.5;
+const SMALL_SHARE_OF_BIG = 0.7;
+const MIN_SCALE = 0.3;
+const NATURAL_UNIT = 42;
 const HAPTICS = [['off', 0], ['light', 8], ['medium', 16], ['strong', 30]];
 const REPEATING = new Set(['Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const REPEAT_DELAY_MS = 400;
@@ -97,8 +102,9 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
 
   const isFloating = () => Boolean(doc.defaultView?.matchMedia?.(FLOATING_QUERY).matches);
 
+  let scale = 1;
   function moveTo(left, top) {
-    const room = [doc.defaultView.innerWidth - root.offsetWidth, doc.defaultView.innerHeight - root.offsetHeight];
+    const room = [doc.defaultView.innerWidth - root.offsetWidth * scale, doc.defaultView.innerHeight - root.offsetHeight * scale];
     const at = [left, top].map((v, i) => Math.min(Math.max(0, v), Math.max(0, room[i])));
     root.style.left = at[0] + 'px';
     root.style.top = at[1] + 'px';
@@ -110,22 +116,20 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
     const floating = !root.hidden && isFloating();
     root.classList.toggle('floating', floating);
     if (!floating) {
-      for (const name of ['left', 'top', 'width']) root.style[name] = '';
+      for (const name of ['left', 'top', 'width', 'transform']) root.style[name] = '';
       root.style.removeProperty('--mk-unit');
       root.style.removeProperty('--mk-font');
+      scale = 1;
       return;
     }
     const { innerWidth, innerHeight } = doc.defaultView;
-    const size = SIZES[big || editing ? 'big' : 'small'];
-    root.style.width = Math.min(innerWidth - 8, Math.max(440, Math.round(innerWidth * size.width))) + 'px';
-    if (rowsHost?.isConnected) {
-      const units = rows().reduce((sum, r) => sum + r.height, 0);
-      const around = root.offsetHeight - rowsHost.offsetHeight + 4 * rows().length;
-      const unit = Math.min(40, Math.max(16, (innerHeight * size.height - around) / units));
-      root.style.setProperty('--mk-unit', unit.toFixed(1) + 'px');
-      root.style.setProperty('--mk-font', Math.min(17, Math.max(12, unit * 0.62)).toFixed(1) + 'px');
-    }
-    moveTo(spot[0] * (innerWidth - root.offsetWidth), spot[1] * (innerHeight - root.offsetHeight));
+    root.style.width = innerWidth + 'px';
+    root.style.setProperty('--mk-unit', NATURAL_UNIT + 'px');
+    root.style.setProperty('--mk-font', '17px');
+    const full = Math.min(innerWidth / root.offsetWidth, (innerHeight * BIG_HEIGHT_SHARE) / root.offsetHeight);
+    scale = big || editing ? full : Math.max(full * SMALL_SHARE_OF_BIG, Math.min(MIN_SCALE, full));
+    root.style.transform = 'scale(' + scale.toFixed(4) + ')';
+    moveTo(spot[0] * (innerWidth - root.offsetWidth * scale), spot[1] * (innerHeight - root.offsetHeight * scale));
   }
 
   function commit(next) {
@@ -189,7 +193,7 @@ export function createMeshKeyboard({ root, input, onResize, onSystemKeyboard, on
     if (!editing) {
       strip.append(
         button('Phone keyboard', () => onSystemKeyboard?.()),
-        button('Edit', () => setEditing(true)),
+        button('Layout', () => setEditing(true)),
       );
       if (isFloating()) {
         strip.append(button(big ? 'Smaller' : 'Bigger', () => {

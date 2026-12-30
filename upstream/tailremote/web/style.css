@@ -1840,7 +1840,8 @@ body:not(.touch-mode) .touch-only {
   padding: 4px 4px 5px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 14px;
-  background: rgba(16, 16, 20, 0.74);
+  background: rgba(17, 17, 19, 0.93);
+  transform-origin: 0 0;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
 }
 /* Short rows get smaller text so that nothing is cut off. */

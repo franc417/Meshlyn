@@ -35,7 +35,7 @@ The exact source delta is visible in the Meshlyn V2 version-control change for t
    - `web/input.js`: `keyChord()` and `typeText()` on the input controller.
    - `web/input-touch.js`: tap-then-drag and three-finger swipe.
    - `web/index.html`, `web/style.css`: the keyboard container and its styles.
-   - Phone landscape: the keyboard floats over the picture, and the toolbar's full-screen button is no longer hidden in landscape touch mode (`web/style.css`, `web/mobile-ui.js`).
+   - Phone landscape: the keyboard floats over the picture, scaled as one piece like the Android app's floating keyboard, and the toolbar's full-screen button is no longer hidden in landscape touch mode (`web/style.css`, `web/mobile-ui.js`).
 
 3. Meshlyn's own identity, so a stock TailRemote on the same computer cannot be shown or driven by mistake.
    - `linux/CMakeLists.txt`: output name `meshlyn`; compile-time path of the source web folder.
