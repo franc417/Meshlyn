@@ -44,3 +44,8 @@ The exact source delta is visible in the Meshlyn V2 version-control change for t
    - `linux/src/host/tr_update.h`: no default update address.
    - Visible name in the viewer and its translations (`web/`).
    - `linux/tests/` expectations updated for the new names and ports.
+
+4. Phone controls and sound.
+   - `web/{index.html,mobile-ui.js,input-touch.js,style.css}`: on-screen mouse removed; pointer-mode button; edge push.
+   - `web/{input-sender.js,app.js}` and `linux/src/{tr_input_wayland.c,input/,host/tr_host_media.c}`: new data-channel message `0x0a` (relative movement) and `audio-out:` choice.
+   - `linux/src/host/tr_audio_output.[ch]` (new): mute and restore the computer's sound.

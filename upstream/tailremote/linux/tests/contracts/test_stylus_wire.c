@@ -57,6 +57,9 @@ void tailrtc_destroy(tailrtc_t *rtc) { (void)rtc; }
 int tailrtc_send_video_frame_ex(tailrtc_t *rtc, const tailrtc_video_frame_t *frame) { (void)rtc; (void)frame; return 0; }
 int tailrtc_send_audio_packet(tailrtc_t *rtc, const uint8_t *opus_data, size_t len, uint32_t rtp_ts_48khz) { (void)rtc; (void)opus_data; (void)len; (void)rtp_ts_48khz; return 0; }
 
+void tr_input_mouse_push(tr_input_t *in, double dx, double dy) { (void)in; (void)dx; (void)dy; }
+void tr_audio_output_set(bool *held, bool phone_only) { *held = phone_only; }
+
 void tr_input_mouse_move(tr_input_t *in, double norm_x, double norm_y) {
     (void)in;
     g_fb.move_calls++;

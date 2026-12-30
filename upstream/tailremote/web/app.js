@@ -166,28 +166,67 @@ function startViewer() {
     }
   }
 
-  function refreshSound() {
-    if (!prefs) return;
-    const active = prefs.audio && !video.muted;
-    setLabel('sound', t('toolbar.sound'));
-    $('sound').setAttribute('aria-pressed', String(active));
-    $('sound').title = active ? t('toolbar.mute') : t('toolbar.unmute');
+  // Meshlyn: where the computer's sound plays: on the computer, on the phone, or both.
+  // The host is told what is really true, so the computer is only muted while the
+  // phone is playing.
+  const SOUND_LABEL = {
+    computer: 'Sound plays on the computer',
+    phone: 'Sound plays on the phone',
+    both: 'Sound plays on the computer and the phone',
+  };
+  function soundOut() {
+    if (!prefs?.audio || video.muted) return 'computer';
+    return prefs.soundOut === 'phone' ? 'phone' : 'both';
   }
 
-  $('sound').onclick = async () => {
+  function announceSound() {
+    getCurrent()?.sendRaw?.('audio-out:' + soundOut());
+  }
+
+  function refreshSound() {
+    if (!prefs) return;
+    const out = soundOut();
+    const button = $('sound');
+    button.dataset.out = out;
+    button.setAttribute('aria-label', SOUND_LABEL[out]);
+    button.title = SOUND_LABEL[out];
+    for (const item of $('soundMenu').querySelectorAll('[data-sound-out]')) {
+      item.setAttribute('aria-checked', String(item.dataset.soundOut === out));
+    }
+  }
+
+  function showSoundMenu(open) {
+    $('soundMenu').hidden = !open;
+    $('sound').setAttribute('aria-expanded', String(open));
+    if (open) refreshSound();
+  }
+
+  $('sound').onclick = () => showSoundMenu($('soundMenu').hidden);
+  for (const item of $('soundMenu').querySelectorAll('[data-sound-out]')) {
+    item.onclick = () => chooseSound(item.dataset.soundOut);
+  }
+  document.addEventListener('pointerdown', (event) => {
+    if (!$('soundMenu').hidden && !event.target.closest?.('.soundWrap')) showSoundMenu(false);
+  }, true);
+  video.addEventListener('playing', () => { refreshSound(); announceSound(); });
+  video.addEventListener('volumechange', () => { refreshSound(); announceSound(); });
+
+  async function chooseSound(out) {
+    showSoundMenu(false);
     const activeSession = getCurrent();
     if (!prefs || !activeSession?.id) return;
-    const enable = !(prefs.audio && !video.muted);
+    const enable = out !== 'computer';
     prefs.audio = enable;
+    if (enable) prefs.soundOut = out;
     save();
     video.muted = !enable;
     refreshSound();
+    announceSound();
     if (!enable) {
       restoreStageFocus($('sound'));
       return;
     }
     const sound = $('sound');
-    sound.title = t('toolbar.sound');
     const playing = video.play().then(() => null, (error) => error);
     try {
       if (!activeSession.audio) {
@@ -209,7 +248,7 @@ function startViewer() {
       prefs.audio = false;
       save();
       refreshSound();
-      sound.title = t('toolbar.unmute');
+      announceSound();
     } finally {
       if (getCurrent() === activeSession) sound.disabled = false;
       restoreStageFocus(sound);
@@ -295,7 +334,7 @@ function startViewer() {
     const baseMs = typeof delay === 'number' ? delay : 2400;
     const waitMs = Math.max(baseMs, initialHideUntil - performance.now());
     hideTimer = setTimeout(() => {
-      if (toolbarPinned || toolbar.matches(':focus-within') || panel.open) return;
+      if (toolbarPinned || toolbar.matches(':focus-within') || panel.open || !$('soundMenu').hidden) return;
       collapse();
     }, waitMs);
   }

@@ -1,3 +1,4 @@
+#include "host/tr_audio_output.h"
 #include "tr_tailscale.h"
 #include "tr_host_internal.h"
 #include "tr_serve_error_log.h"
@@ -584,6 +585,7 @@ int tr_host_start(tr_host_t *host) {
 
 void tr_host_stop(tr_host_t *host) {
     if (!host) return;
+    tr_audio_output_restore();
     atomic_store(&host->update_stop, true);
     pthread_mutex_lock(&host->mu);
     host->stopping = true;

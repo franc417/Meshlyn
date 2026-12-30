@@ -147,6 +147,7 @@ set(TR_LINUX_SOURCES
   src/host/media/tr_host_startup.c
   src/host/tr_host_offer.c
   src/host/tr_host_sessions.c
+  src/host/tr_audio_output.c
   src/host/tr_host_transfer.c
   src/host/tr_update.c
   src/capture/tr_capture_hypr.c
@@ -379,6 +380,7 @@ if(BUILD_TESTING)
   add_executable(test_direct_token_persistence
     tests/contracts/test_direct_token_persistence.c
     src/host/tr_host.c
+    src/host/tr_audio_output.c
     src/tr_settings.c
     src/tr_json.c
   )

@@ -38,26 +38,9 @@ export function installTouchInput({
   isCapturingPaste,
 }) {
   const { latched } = state;
-  const mouseDock = document.getElementById('mouseDock');
   const statsHud = document.getElementById('statsHud');
-  let dockRect = null;
   let hudRect = null;
-  const invalidateDockRect = () => { dockRect = null; };
   const invalidateHudRect = () => { hudRect = null; };
-  if (touchViewer && mouseDock) {
-    window.addEventListener('resize', invalidateDockRect, { passive: true });
-    window.visualViewport?.addEventListener('resize', invalidateDockRect, { passive: true });
-    let dockHidden = mouseDock.hidden || mouseDock.classList.contains('dock-hidden');
-    new MutationObserver(() => {
-      const hidden = mouseDock.hidden || mouseDock.classList.contains('dock-hidden');
-      if (hidden !== dockHidden) {
-        dockHidden = hidden;
-        invalidateDockRect();
-      }
-    }).observe(mouseDock, { attributes: true, attributeFilter: ['hidden', 'class'] });
-    mouseDock.addEventListener('transitionend', invalidateDockRect, { passive: true });
-    new ResizeObserver(invalidateDockRect).observe(mouseDock);
-  }
   if (statsHud) {
     window.addEventListener('resize', invalidateHudRect, { passive: true });
     window.visualViewport?.addEventListener('resize', invalidateHudRect, { passive: true });
@@ -101,7 +84,6 @@ export function installTouchInput({
     const visible = Boolean(!hardwarePointer && mode() !== 'direct' && frame && viewport);
     touchCursor.hidden = !visible;
     if (!visible) {
-      if (mouseDock?.classList.contains('cursor-under')) mouseDock.classList.remove('cursor-under');
       if (statsHud?.classList.contains('cursor-near')) statsHud.classList.remove('cursor-near');
       return;
     }
@@ -111,35 +93,6 @@ export function installTouchInput({
     const cursorScale = 0.42 + 0.58 * Math.min(1, Math.max(0, (z - 1) / 2));
     touchCursor.style.transform =
       'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) scale(' + cursorScale.toFixed(3) + ')';
-    if (mouseDock && !mouseDock.hidden && !mouseDock.classList.contains('dock-hidden')) {
-      if (!dockRect) dockRect = mouseDock.getBoundingClientRect();
-      const r = dockRect;
-      const cx = viewport.left + x;
-      const cy = viewport.top + y;
-      let under = cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
-      if (under) {
-        // Clip hit area to the 76px top corner radius.
-        const rx = Math.min(76, r.width / 2);
-        const ry = Math.min(76, r.height);
-        if (cy < r.top + ry) {
-          const leftCx = r.left + rx;
-          const rightCx = r.right - rx;
-          const archCy = r.top + ry;
-          if (cx < leftCx) {
-            const dx = (cx - leftCx) / rx;
-            const dy = (cy - archCy) / ry;
-            under = dx * dx + dy * dy <= 1;
-          } else if (cx > rightCx) {
-            const dx = (cx - rightCx) / rx;
-            const dy = (cy - archCy) / ry;
-            under = dx * dx + dy * dy <= 1;
-          }
-        }
-      }
-      mouseDock.classList.toggle('cursor-under', under);
-    } else {
-      mouseDock?.classList.remove('cursor-under');
-    }
     updateHudAvoidance(viewport.left + x, viewport.top + y);
     if (state.buttons !== 0) {
       touchCursor.classList.add('pressed');
@@ -178,6 +131,21 @@ export function installTouchInput({
   let mouseLastTs = 0;
   let mouseVelEma = 0;
 
+  // Meshlyn: the pointer stops at the picture's edge, but a finger that keeps going
+  // is passed on as real mouse movement, so hot corners and hidden docks respond.
+  function pushEdge(overX, overY) {
+    if (!overX && !overY) return;
+    const picture = document.getElementById('screen');
+    const width = picture?.videoWidth || zoom.frame?.width || 0;
+    const height = picture?.videoHeight || zoom.frame?.height || 0;
+    const dx = overX * width;
+    const dy = overY * height;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+    // Send where the pointer is first, so the push starts from the edge.
+    pointer('move', 0, modifiers());
+    send({ type: 'pointer', action: 'push', dx, dy, modifiers: modifiers() });
+  }
+
   function moveMouse(dx, dy) {
     const { frame, viewport } = zoom;
     if (!frame || !viewport) return;
@@ -199,19 +167,15 @@ export function installTouchInput({
       mouseLastTs = now;
       mouseVelEma = 0;
     }
-    state.pos = {
-      x: clamp(state.pos.x + (dx * g) / frame.width),
-      y: clamp(state.pos.y + (dy * g) / frame.height),
-    };
+    const wantX = state.pos.x + (dx * g) / frame.width;
+    const wantY = state.pos.y + (dy * g) / frame.height;
+    state.pos = { x: clamp(wantX), y: clamp(wantY) };
+    pushEdge(wantX - state.pos.x, wantY - state.pos.y);
     if (zoom.isZoomed && (dx || dy)) {
       const sx = frame.left + frame.width * state.pos.x;
       const sy = frame.top + frame.height * state.pos.y;
       const margin = Math.min(32, viewport.width * 0.12, viewport.height * 0.12);
       let bottom = viewport.bottom - margin;
-      if (mouseDock && !mouseDock.hidden && !mouseDock.classList.contains('dock-hidden')) {
-        if (!dockRect) dockRect = mouseDock.getBoundingClientRect();
-        if (dockRect.height > 0) bottom = Math.max(viewport.top + margin, Math.min(bottom, dockRect.top - 28));
-      }
       let panX = 0,
         panY = 0;
       if (sx < viewport.left + margin) panX = viewport.left + margin - sx;

@@ -1,3 +1,4 @@
+#include "host/tr_audio_output.h"
 #include "tr_host_internal.h"
 #include "transfer_pacer.h"
 #include "capture/tr_cursor_hash.h"
@@ -387,6 +388,17 @@ void tr_host_media_on_datachannel_message(tr_session_t *s, const uint8_t *data, 
         return;
     }
 
+    if (op == 0x0a && len == 10 && in) {
+        tr_input_mouse_push(in, (double)read_le_f32(data + 2), (double)read_le_f32(data + 6));
+        return;
+    }
+
+    if (len > 10 && len <= 24 && memcmp(data, "audio-out:", 10) == 0) {
+        bool phone_only = len == 15 && memcmp(data + 10, "phone", 5) == 0;
+        if (!atomic_load(&s->tearing_down)) tr_audio_output_set(&s->audio_phone_only, phone_only);
+        return;
+    }
+
     if (len == 16 && memcmp(data, "request-keyframe", 16) == 0) {
         on_rtc_request_keyframe(s);
         return;
@@ -461,6 +473,8 @@ void tr_host_teardown_session_resources(tr_session_t *s) {
         tailrtc_destroy(s->rtc);
         s->rtc = NULL;
     }
+    /* After the data channel is gone, so a late message cannot mute again. */
+    tr_audio_output_set(&s->audio_phone_only, false);
     tr_stylus_uinput_destroy(&s->stylus, s->input ? s->input : (s->host ? s->host->input : NULL));
     tr_host_focus_destroy(s);
     if (s->input) {

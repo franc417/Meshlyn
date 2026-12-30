@@ -59,6 +59,7 @@ typedef struct tr_session {
     bool cursor_shape_sent;
     uint8_t cursor_shape;
     bool audio_enabled;
+    bool audio_phone_only;
     tr_codec_t codec;
     bool hdr_requested;
     bool hdr;

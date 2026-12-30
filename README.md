@@ -124,7 +124,11 @@ On a phone or tablet the keyboard button now opens the Meshlyn keyboard, ported 
 - **Phone keyboard** switches to the device's own keyboard (for other languages, autocorrect or voice typing). The keyboard symbol on its key bar switches back. The viewer remembers which one you used last.
 - **Phone held sideways:** the keyboard floats over the desktop, so the picture keeps the whole screen. Drag **Move** to place it and use **Bigger** or **Smaller** to size it; the place and size are remembered. Upright, it docks at the bottom as before. The full-screen button in the toolbar is also available sideways (upstream hid it on touch screens). It is not shown in browsers that do not let a web page go full screen.
 
-In trackpad mode the viewer also has the app's two missing gestures: tap, then touch again and drag, to hold the left button; and swipe with three fingers (left or right switches workspace with Ctrl+Alt+arrow, up is Super, down is Escape). When the picture is zoomed in, three fingers pan it instead. Two-finger scroll, pinch zoom, two-finger right click and long-press drag already existed.
+In trackpad mode the viewer also has the app's two missing gestures: tap, then touch again and drag, to hold the left button; and swipe with three fingers (left or right switches workspace with Ctrl+Alt+arrow, up is Super, which opens the desktop overview, down is Escape). When the picture is zoomed in, three fingers pan it instead. Two-finger scroll, pinch zoom, two-finger right click and long-press drag already existed.
+
+The floating on-screen mouse buttons and wheel are gone; the toolbar button switches the pointer between trackpad and direct touch. In trackpad mode, a finger that keeps going after the pointer reaches the edge of the picture is sent as real mouse movement, so hot corners and hidden docks respond.
+
+The sound button chooses where the computer's sound plays, with icons: on the computer, on the phone (the computer is muted while the phone is playing and put back afterwards), or both. Muting uses `wpctl`, or `pactl` if that is missing.
 
 Not ported: the app's Auto pointer mode.
 

@@ -43,6 +43,8 @@ static struct {
     bool mouse_down;
 
     int mouse_wheel_calls;
+    int push_calls;
+    double push_dx, push_dy;
     double wheel_dx;
     double wheel_dy;
 
@@ -99,6 +101,16 @@ tailrtc_t *tailrtc_create(const tailrtc_config_t *config) {
 void tailrtc_destroy(tailrtc_t *rtc) { (void)rtc; }
 int tailrtc_send_video_frame_ex(tailrtc_t *rtc, const tailrtc_video_frame_t *frame) { (void)rtc; (void)frame; return 0; }
 int tailrtc_send_audio_packet(tailrtc_t *rtc, const uint8_t *opus_data, size_t len, uint32_t rtp_ts_48khz) { (void)rtc; (void)opus_data; (void)len; (void)rtp_ts_48khz; return 0; }
+
+/* Stand-ins so the test never touches the real pointer or speakers. */
+void tr_input_mouse_push(tr_input_t *in, double dx, double dy) {
+    (void)in;
+    g_rec.push_calls++;
+    g_rec.push_dx = dx;
+    g_rec.push_dy = dy;
+}
+
+void tr_audio_output_set(bool *held, bool phone_only) { *held = phone_only; }
 
 void tr_input_mouse_move(tr_input_t *in, double norm_x, double norm_y) {
     (void)in;
@@ -288,6 +300,21 @@ int main(void) {
     CHECK(g_rec.text_calls == 1);
     CHECK(g_rec.text_len == 600u);
     CHECK(g_rec.text_buf[0] == 'A' && g_rec.text_buf[599] == 'A' && g_rec.text_buf[600] == '\0');
+
+    reset_rec();
+    uint8_t push_frame[10] = { 0x0au, 0u };
+    float push_dx = 12.5f, push_dy = -3.0f;
+    memcpy(push_frame + 2, &push_dx, 4);
+    memcpy(push_frame + 6, &push_dy, 4);
+    tr_host_media_on_datachannel_message(&s, push_frame, sizeof(push_frame));
+    CHECK(g_rec.push_calls == 1);
+    CHECK(g_rec.push_dx == 12.5 && g_rec.push_dy == -3.0);
+
+    reset_rec();
+    tr_host_media_on_datachannel_message(&s, (const uint8_t *)"audio-out:phone", 15);
+    CHECK(s.audio_phone_only);
+    tr_host_media_on_datachannel_message(&s, (const uint8_t *)"audio-out:both", 14);
+    CHECK(!s.audio_phone_only);
 
     reset_rec();
     uint8_t nul_text[6] = { 0x07u, 3u, 0u, 'A', 0x00u, 'B' };
