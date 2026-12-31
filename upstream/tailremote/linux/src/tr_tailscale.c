@@ -247,6 +247,16 @@ TR_TS_TESTABLE int tr_tailscale_query_with_bin(const char *ts_bin, tr_ts_status_
         }
     }
 
+    /* A tagged computer has no person behind it, so it has no owner login. */
+    if (tr_jv_is_obj(self) && tr_jv_len(tr_jv_get(self, "Tags")) == 0) {
+        char user_id[32];
+        snprintf(user_id, sizeof(user_id), "%lld",
+                 (long long)tr_jv_i64(tr_jv_get(self, "UserID"), 0));
+        const tr_jv_t *user = tr_jv_get(tr_jv_get(root, "User"), user_id);
+        snprintf(out->owner_login, sizeof(out->owner_login), "%s",
+                 tr_jv_str(tr_jv_get(user, "LoginName"), ""));
+    }
+
     const tr_jv_t *peers = tr_jv_get(root, "Peer");
     if (tr_jv_is_obj(peers) && peers->u.obj.count) {
         out->peers = calloc(peers->u.obj.count, sizeof(*out->peers));

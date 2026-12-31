@@ -9,8 +9,10 @@
 #include <assert.h>
 #include <netinet/in.h>
 #include <stdio.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -222,6 +224,7 @@ int main(void) {
     char tmpl[] = "/tmp/tr-peers-auth-XXXXXX";
     char *dir = mkdtemp(tmpl);
     assert(dir != NULL);
+    assert(setenv("XDG_CONFIG_HOME", dir, 1) == 0); /* where allowed-users is read */
     char settings_path[512];
     snprintf(settings_path, sizeof(settings_path), "%s/settings.json", dir);
     assert(setenv("TAILREMOTE_SETTINGS_PATH", settings_path, 1) == 0);
@@ -266,6 +269,7 @@ int main(void) {
     snprintf(host->direct_token, sizeof(host->direct_token), "A3K9M7");
     host->ts.running = true;
     snprintf(host->ts.url, sizeof(host->ts.url), "https://linux.ts.net:7443");
+    snprintf(host->ts.owner_login, sizeof(host->ts.owner_login), "owner@example.com");
     host->ts.peers = calloc(601, sizeof(*host->ts.peers));
     assert(host->ts.peers != NULL);
     host->ts.peer_count = 601;
@@ -423,6 +427,7 @@ int main(void) {
              "GET /api/peers HTTP/1.1\r\n"
              "Host: linux.ts.net:7443\r\n"
              "X-Forwarded-For: 100.64.0.99\r\n"
+             "Tailscale-User-Login: owner@example.com\r\n"
              "Connection: close\r\n\r\n");
     r = send_http(main_port, req);
     assert(r.status == 200);
@@ -474,6 +479,7 @@ int main(void) {
              "GET /api/peers HTTP/1.1\r\n"
              "Host: other.ts.net:7443\r\n"
              "X-Forwarded-For: 100.64.0.99\r\n"
+             "Tailscale-User-Login: owner@example.com\r\n"
              "Connection: close\r\n\r\n");
     assert(send_http(main_port, req).status == 403);
 
@@ -488,6 +494,7 @@ int main(void) {
              "GET /api/peers HTTP/1.1\r\n"
              "Host: linux.ts.net:7443\r\n"
              "X-Forwarded-For: 100.64.0.99\r\n"
+             "Tailscale-User-Login: owner@example.com\r\n"
              "Tailscale-Funnel-Request: ?1\r\n"
              "Connection: close\r\n\r\n");
     assert(send_http(main_port, req).status == 403);
@@ -497,6 +504,7 @@ int main(void) {
              "GET /api/peers HTTP/1.1\r\n"
              "Host: linux.ts.net:7443\r\n"
              "X-Forwarded-For: 100.64.0.99\r\n"
+             "Tailscale-User-Login: owner@example.com\r\n"
              "Connection: close\r\n\r\n");
     assert(send_http(main_port, req).status == 403);
     g_trusted_proxy = true;
@@ -506,12 +514,66 @@ int main(void) {
              "POST /api/direct HTTP/1.1\r\n"
              "Host: linux.ts.net:7443\r\n"
              "X-Forwarded-For: 100.64.0.99\r\n"
+             "Tailscale-User-Login: owner@example.com\r\n"
              "Origin: https://linux.ts.net:7443\r\n"
              "Content-Type: application/json\r\n"
              "Content-Length: 17\r\n"
              "Connection: close\r\n\r\n"
              "{\"enabled\":false}");
     assert(send_http(main_port, req).status == 403);
+
+    /* 7. A Tailscale address is not enough: it has to be the owner, or someone listed */
+    static const char *const strangers[] = { "Tailscale-User-Login: friend@example.com\r\n", "" };
+    for (int i = 0; i < 2; ++i) {
+        snprintf(req, sizeof(req),
+                 "GET /api/peers HTTP/1.1\r\n"
+                 "Host: linux.ts.net:7443\r\n"
+                 "X-Forwarded-For: 100.64.0.99\r\n"
+                 "%sConnection: close\r\n\r\n", strangers[i]);
+        r = send_http(main_port, req);
+        assert(r.status == 403 && strstr(r.body, "not_owner") != NULL);
+    }
+    const char *friend_req =
+        "GET /api/peers HTTP/1.1\r\n"
+        "Host: linux.ts.net:7443\r\n"
+        "X-Forwarded-For: 100.64.0.99\r\n"
+        "Tailscale-User-Login: Friend@example.com\r\n"
+        "Connection: close\r\n\r\n";
+    char allowed_dir[512], allowed_path[640];
+    snprintf(allowed_dir, sizeof(allowed_dir), "%s/meshlyn", dir);
+    snprintf(allowed_path, sizeof(allowed_path), "%s/allowed-users", allowed_dir);
+    assert(mkdir(allowed_dir, 0700) == 0 || errno == EEXIST);
+    FILE *allowed = fopen(allowed_path, "w");
+    assert(allowed != NULL);
+    fputs("# people I trust\nfriend@example.com\n", allowed);
+    fclose(allowed);
+    assert(chmod(allowed_path, 0600) == 0);
+    assert(send_http(main_port, friend_req).status == 200);
+    assert(chmod(allowed_path, 0666) == 0); /* anyone could have added that name */
+    assert(send_http(main_port, friend_req).status == 403);
+    assert(unlink(allowed_path) == 0);
+    host->cfg.any_user = true;
+    assert(send_http(main_port, friend_req).status == 200);
+    host->cfg.any_user = false;
+
+    /* 8. The terminal: our own page over Tailscale or this computer, never Direct Network */
+    snprintf(req, sizeof(req),
+             "GET /api/terminal HTTP/1.1\r\n"
+             "Host: linux.ts.net:7443\r\n"
+             "X-Forwarded-For: 100.64.0.99\r\n"
+             "Tailscale-User-Login: owner@example.com\r\n"
+             "Origin: https://evil.example\r\n"
+             "Connection: close\r\n\r\n");
+    assert(send_http(main_port, req).status == 403);
+    snprintf(req, sizeof(req),
+             "GET /api/terminal HTTP/1.1\r\n"
+             "Host: 127.0.0.1:%u\r\n"
+             "Cookie: tr_auth=%s\r\n"
+             "Origin: http://127.0.0.1:%u\r\n"
+             "Connection: close\r\n\r\n",
+             (unsigned)direct_port, host->direct_token, (unsigned)direct_port);
+    r = send_http(direct_port, req);
+    assert(r.status == 403 && strstr(r.body, "Tailscale") != NULL);
 
     tr_host_peers_stop(host);
     for (size_t i = 0; i < host->ts.peer_count; ++i) {

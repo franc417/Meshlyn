@@ -59,6 +59,12 @@ bool tailhttp_percent_decode(const char *src, char *dst, size_t dst_cap);
 
 int tailhttp_stream_body(tailhttp_conn_t *conn, tailhttp_body_chunk_cb cb, void *userdata);
 
+/* For a protocol upgrade: after the 101 reply, the handler owns the returned
+ * socket until it returns, and the server then closes it. -1 if not possible. */
+int tailhttp_take_over(tailhttp_conn_t *conn);
+/* False once the server is stopping, so a long-lived handler can return. */
+bool tailhttp_server_running(const tailhttp_conn_t *conn);
+
 int tailhttp_send_bytes(tailhttp_conn_t *conn, int status, const char *content_type,
                         const void *data, size_t len, const char *extra_headers);
 int tailhttp_send_json(tailhttp_conn_t *conn, int status, const char *json, size_t len,

@@ -1,6 +1,7 @@
 #include "host/tr_audio_output.h"
 #include "tr_tailscale.h"
 #include "tr_host_internal.h"
+#include "tr_host_term.h"
 #include "tr_serve_error_log.h"
 #include "tr_settings.h"
 #include "wol/tr_wol.h"
@@ -479,6 +480,7 @@ tr_host_t *tr_host_create(const tr_host_config_t *cfg) {
     tr_sleep_inhibit_init(&host->sleep_inhibit);
     host->transfer = tr_transfer_create();
     host->input = tr_input_create();
+    host->terminals = tr_terminals_create();
     tr_omarchy_read_theme(&host->omarchy);
     return host;
 }
@@ -607,6 +609,8 @@ void tr_host_stop(tr_host_t *host) {
         pthread_join(host->reaper_thread, NULL);
         host->reaper_started = false;
     }
+    /* Shells first: their connections belong to the server being stopped. */
+    tr_terminals_shutdown(host->terminals);
     /* Stop main control server before direct_http */
     if (host->http) {
         tailhttp_stop(host->http);
@@ -658,6 +662,7 @@ void tr_host_stop(tr_host_t *host) {
 void tr_host_destroy(tr_host_t *host) {
     if (!host) return;
     tr_host_stop(host);
+    tr_terminals_destroy(host->terminals);
     if (host->input) tr_input_destroy(host->input);
     if (host->transfer) tr_transfer_destroy(host->transfer);
     pthread_cond_destroy(&host->reaper_cv);

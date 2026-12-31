@@ -47,6 +47,9 @@ bool tr_settings_save_direct(const tr_direct_settings_t *cfg);
 bool tr_settings_load_share_tab_is_direct(void);
 bool tr_settings_save_share_tab_is_direct(bool is_direct);
 
+/* True if <config>/allowed-users names this Tailscale login (one per line). */
+bool tr_settings_login_is_allowed(const char *login);
+
 bool tr_settings_is_valid_device_id(const char *s);
 bool tr_settings_load_or_create_device_id(char *out, size_t cap);
 

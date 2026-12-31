@@ -112,7 +112,7 @@ To rerun the registered host tests without rebuilding:
 ctest --test-dir build/linux-host --output-on-failure
 ```
 
-The first local Arch build compiled and linked all 310 build steps. Its initial CTest run passed 26 of 28 tests; the two failures were Python scripts missing from the initial source import, not native compilation or runtime assertion failures. This change restores those exact upstream test sources. Rerun `./scripts/build-linux-host.sh` to confirm the complete 28-test suite.
+The first local Arch build compiled and linked all 310 build steps. Its initial CTest run passed 26 of 28 tests; the two failures were Python scripts missing from the initial source import, not native compilation or runtime assertion failures. Those exact upstream test sources have since been restored. With Meshlyn's terminal contract test added, `./scripts/build-linux-host.sh` runs 29 tests.
 
 The Linux host requires a Wayland session and the system dependencies described in [`upstream/tailremote/linux/README.md`](upstream/tailremote/linux/README.md). Runtime screen-capture and input permissions are controlled by the compositor / desktop portal.
 
@@ -139,6 +139,24 @@ Run the keyboard tests with Node 22 or newer:
 ```bash
 node --test upstream/tailremote/tests/mesh-keyboard.test.mjs
 ```
+
+## Who can connect
+
+Over Tailscale, Meshlyn only lets in the account that owns this computer. Tailscale Serve tells the computer which account is connecting, so there is no extra password.
+
+- To let someone else in, put their Tailscale login (usually an email address) in `~/.config/meshlyn/allowed-users`, one per line. The file must belong to you and not be writable by anyone else, or it is ignored.
+- `meshlyn up --any-user` lets in every Tailscale user who can reach the computer, as before.
+- Tagged devices have no user login, so they are refused without `--any-user`. A tagged computer has no owner: list the logins in `allowed-users`.
+- The Direct Network link and the page on the computer itself are unchanged, with their own token and local key.
+
+## Terminal-only access (computer side)
+
+Meshlyn can give a shell without streaming the desktop. The computer side is in place; the screen for it is not built yet.
+
+- `GET /api/terminal` opens your login shell over a WebSocket. `GET /api/terminal/sessions` lists the shells and `DELETE /api/terminal/sessions/<id>` closes one.
+- Up to 8 shells. A shell keeps running when the screen goes away, and the next screen is sent what it missed (the last 256 KB). A shell nobody looks at for 24 hours is ended.
+- It runs as your user. It is refused when Meshlyn runs as root, on the Direct Network link (not encrypted), from any other web page, and with `meshlyn up --no-terminal`.
+- The computer's log records who opened, returned to and closed each shell.
 
 ## Legacy functionality to preserve
 

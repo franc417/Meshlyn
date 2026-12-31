@@ -288,7 +288,7 @@ static void test_help_and_unknown(const char *bin) {
     static const char *const k_help_tokens[] = {
         "meshlyn start", "meshlyn stop", "meshlyn status",
         "meshlyn direct on", "meshlyn direct off", "meshlyn direct rotate-token",
-        "meshlyn update", "meshlyn wake", "meshlyn panel", "meshlyn up", "SKILL.md"
+        "meshlyn update", "meshlyn wake", "meshlyn panel", "meshlyn up", "Meshlyn README"
     };
     const char *a_help1[] = { "--help", NULL };
     run_cli(bin, a_help1, NULL, &r);

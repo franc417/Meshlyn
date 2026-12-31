@@ -136,6 +136,7 @@ struct tr_host {
     char direct_error[192];
     tr_transfer_t *transfer;
     tr_input_t *input;
+    struct tr_terminals *terminals;
     tr_ts_status_t ts;
     void *peer_cache;
     tr_omarchy_theme_t omarchy;

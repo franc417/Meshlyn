@@ -138,6 +138,7 @@ set(TR_LINUX_SOURCES
   src/host/tr_host_lock.c
   src/host/tr_host_tailscale.c
   src/host/tr_host_http.c
+  src/host/tr_host_term.c
   src/host/tr_tailscale_proxy_peer.c
   src/host/tr_host_status.c
   src/host/tr_host_display.c
@@ -262,6 +263,7 @@ target_link_libraries(tailremote PRIVATE
   dl
   pthread
   m
+  util
 )
 if(PIPEWIRE_FOUND)
   target_compile_definitions(tailremote PRIVATE TAILREMOTE_HAS_PIPEWIRE=1)
@@ -380,6 +382,7 @@ if(BUILD_TESTING)
   add_executable(test_direct_token_persistence
     tests/contracts/test_direct_token_persistence.c
     src/host/tr_host.c
+    src/host/tr_host_term.c
     src/host/tr_audio_output.c
     src/tr_settings.c
     src/tr_json.c
@@ -397,7 +400,7 @@ if(BUILD_TESTING)
     -Wall -Wextra -Werror
     $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>
   )
-  target_link_libraries(test_direct_token_persistence PRIVATE tailhttp pthread)
+  target_link_libraries(test_direct_token_persistence PRIVATE tailhttp pthread util)
   add_test(NAME test_direct_token_persistence COMMAND test_direct_token_persistence)
 
   add_executable(test_cli_subcommands
@@ -622,6 +625,7 @@ if(BUILD_TESTING)
   add_executable(test_peers_auth
     tests/test_peers_auth.c
     src/host/tr_host_http.c
+    src/host/tr_host_term.c
     src/host/tr_host_peers.c
     src/host/tr_host_status.c
     src/mdns/tr_mdns.c
@@ -647,7 +651,7 @@ if(BUILD_TESTING)
     -Wall -Wextra -Werror
     $<$<C_COMPILER_ID:GNU>:-Wno-format-truncation>
   )
-  target_link_libraries(test_peers_auth PRIVATE tailhttp dl pthread)
+  target_link_libraries(test_peers_auth PRIVATE tailhttp dl pthread util)
   add_test(NAME test_peers_auth COMMAND test_peers_auth)
 
   add_executable(test_mdns
@@ -730,6 +734,13 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/linux/test_tailhttp_contract.py"
         --host $<TARGET_FILE:tailhttp_test_host>
     )
+    add_test(
+      NAME test_terminal_contract
+      COMMAND ${Python3_EXECUTABLE}
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/linux/test_terminal_contract.py"
+        $<TARGET_FILE:tailremote>
+    )
+    set_tests_properties(test_terminal_contract PROPERTIES TIMEOUT 60)
     add_test(
       NAME test_deb_packaging_contract
       COMMAND ${Python3_EXECUTABLE}

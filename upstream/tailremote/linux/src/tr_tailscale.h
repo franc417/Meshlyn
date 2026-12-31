@@ -37,6 +37,7 @@ typedef struct {
     char ipv6[64];          /* Primary Tailscale IPv6 (fd7a:...) */
     char authority[280];    /* "<dns>:7463" */
     char url[300];          /* "https://<dns>:7463" */
+    char owner_login[256];  /* who this computer is signed in as; empty if tagged */
     char error[256];
     tr_ts_peer_t *peers;
     size_t peer_count;

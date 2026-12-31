@@ -1,4 +1,5 @@
 #include "tr_host_internal.h"
+#include "tr_host_term.h"
 #include "tr_settings.h"
 #include "transfer/tr_transfer_internal.h"
 #include "tr_tailscale_proxy_peer.h"
@@ -320,6 +321,72 @@ static void handle_direct_control(tr_host_t *host, tailhttp_conn_t *conn, const 
     free(json);
 }
 
+/* A Tailscale address proves the device is in the tailnet, not whose it is.
+ * Serve adds the signed-in user (and strips any the client sent); tagged devices
+ * have none. Only the owner of this computer, or someone it lists, gets in. */
+static bool login_is_allowed(tr_host_t *host, const char *login) {
+    if (host->cfg.any_user) return true;
+    if (!login || !login[0]) return false;
+    pthread_mutex_lock(&host->mu);
+    bool owner = host->ts.owner_login[0] && strcasecmp(login, host->ts.owner_login) == 0;
+    pthread_mutex_unlock(&host->mu);
+    return owner || tr_settings_login_is_allowed(login);
+}
+
+static void send_stranger_refusal(tailhttp_conn_t *conn, const tailhttp_req_t *req,
+                                  const char *login) {
+    if (strncmp(req->path, "/api/", 5) == 0) {
+        tailhttp_send_error(conn, 403, "This computer only lets its owner in.", "not_owner", false);
+        return;
+    }
+    char who[200] = {0};
+    size_t n = 0;
+    for (const char *p = login ? login : ""; *p && n + 1 < sizeof(who); ++p) {
+        if (!strchr("<>&\"'", *p) && (unsigned char)*p >= 0x20) who[n++] = *p;
+    }
+    char page[768];
+    int len = snprintf(page, sizeof(page),
+        "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\">"
+        "<title>Meshlyn</title><body style=\"background:#000;color:#fff;font:15px monospace;padding:24px\">"
+        "<p>This computer only lets its owner in.</p><p>%s%s</p>",
+        who[0] ? "You are signed in to Tailscale as " : "This device is not signed in as a person.",
+        who);
+    tailhttp_send_bytes(conn, 403, "text/html; charset=utf-8", page, (size_t)len,
+                        "Cache-Control: no-store\r\n");
+}
+
+/* Terminal-only access. A shell is offered over Tailscale HTTPS or on this
+ * computer, never on the unencrypted Direct Network link. */
+static void handle_terminal(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp_req_t *req,
+                            bool is_direct_req, const char *expected_origin, const char *who) {
+    if (is_direct_req) {
+        tailhttp_send_error(conn, 403, "The terminal needs the private Tailscale link.", NULL, false);
+        return;
+    }
+    if (host->cfg.no_terminal) {
+        tailhttp_send_error(conn, 403, "The terminal is turned off on this computer.", NULL, false);
+        return;
+    }
+    bool get = strcmp(req->method, "GET") == 0;
+    if (get && strcmp(req->path, "/api/terminal") == 0) {
+        /* Browsers let any page open a WebSocket, so only our own page may. They
+         * always send Origin here; the shared helper would let a missing one by. */
+        const char *origin = tailhttp_header(req, "Origin");
+        if (!origin || !origin[0] || !tailhttp_origin_matches(origin, expected_origin)) {
+            tailhttp_send_error(conn, 403, "Open the terminal from Meshlyn.", NULL, false);
+            return;
+        }
+        tr_terminals_attach(host->terminals, conn, req, who);
+    } else if (get && strcmp(req->path, "/api/terminal/sessions") == 0) {
+        tr_terminals_list(host->terminals, conn);
+    } else if (strcmp(req->method, "DELETE") == 0 &&
+               strncmp(req->path, "/api/terminal/sessions/", 23) == 0) {
+        tr_terminals_kill(host->terminals, conn, req->path + 23, who);
+    } else {
+        tailhttp_send_error(conn, 404, "Endpoint not implemented", NULL, false);
+    }
+}
+
 static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
                                 const tailhttp_req_t *req, bool is_direct_req) {
     /* Reject public Tailscale Funnel requests */
@@ -337,6 +404,7 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
     bool local = tr_host_is_local_request(host, req, is_direct_req);
     char expected_origin[320];
     expected_origin[0] = '\0';
+    char who[256] = "this computer";
 
     if (is_direct_req) {
         snprintf(expected_origin, sizeof(expected_origin), "http://%s", host_hdr);
@@ -367,6 +435,12 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
             tailhttp_send_error(conn, 403, "Unknown host.", NULL, false);
             return;
         }
+        const char *login = tailhttp_header(req, "Tailscale-User-Login");
+        if (!login_is_allowed(host, login)) {
+            send_stranger_refusal(conn, req, login);
+            return;
+        }
+        snprintf(who, sizeof(who), "%s", login && login[0] ? login : "a tailnet device");
     }
 
     /* Enforce Origin match on state-changing API requests */
@@ -374,7 +448,7 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
         strcmp(req->method, "PUT") == 0 || strcmp(req->method, "PATCH") == 0) {
         const char *origin = tailhttp_header(req, "Origin");
         if (!tailhttp_origin_matches(origin, expected_origin)) {
-            tailhttp_send_error(conn, 403, "Open this action from TailRemote.", NULL, false);
+            tailhttp_send_error(conn, 403, "Open this action from Meshlyn.", NULL, false);
             return;
         }
     }
@@ -515,6 +589,11 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
     }
 
     /* API Routes */
+    if (strcmp(req->path, "/api/terminal") == 0 || strncmp(req->path, "/api/terminal/", 14) == 0) {
+        handle_terminal(host, conn, req, is_direct_req, expected_origin, who);
+        return;
+    }
+
     if (strcmp(req->method, "GET") == 0 && strcmp(req->path, "/api/device") == 0) {
         tr_host_handle_device(host, conn, req, is_direct_req);
         return;
@@ -613,7 +692,8 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
         return;
     }
 
-    tailhttp_serve_static(conn, host->web_dir, req->path);
+    bool terminal_page = strcmp(req->path, "/terminal") == 0;
+    tailhttp_serve_static(conn, host->web_dir, terminal_page ? "/terminal.html" : req->path);
 }
 
 static void host_on_request(tailhttp_conn_t *conn, const tailhttp_req_t *req, void *userdata) {

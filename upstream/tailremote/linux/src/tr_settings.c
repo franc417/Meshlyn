@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/file.h>
 #ifdef __linux__
 #include <sys/random.h>
@@ -550,6 +551,36 @@ bool tr_settings_save_share_tab_is_direct(bool is_direct) {
     bool ok = write_jb_atomic_locked(path, &jb);
     tr_settings_lock_release(lock_fd);
     return ok;
+}
+
+bool tr_settings_login_is_allowed(const char *login) {
+    if (!login || !login[0]) return false;
+    char dir[PATH_MAX], path[PATH_MAX + 32];
+    if (!tr_settings_config_dir(dir, sizeof(dir))) return false;
+    snprintf(path, sizeof(path), "%s/allowed-users", dir);
+    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) return false;
+    /* Only the owner may decide who else gets in. */
+    struct stat st;
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != geteuid() ||
+        (st.st_mode & (S_IWGRP | S_IWOTH))) {
+        close(fd);
+        return false;
+    }
+    FILE *f = fdopen(fd, "r");
+    if (!f) {
+        close(fd);
+        return false;
+    }
+    char line[320];
+    bool found = false;
+    while (!found && fgets(line, sizeof(line), f)) {
+        char *start = line + strspn(line, " \t");
+        start[strcspn(start, " \t\r\n")] = '\0';
+        found = start[0] && start[0] != '#' && strcasecmp(start, login) == 0;
+    }
+    fclose(f);
+    return found;
 }
 
 bool tr_settings_is_valid_device_id(const char *s) {

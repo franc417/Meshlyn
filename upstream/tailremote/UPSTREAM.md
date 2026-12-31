@@ -50,3 +50,9 @@ The exact source delta is visible in the Meshlyn V2 version-control change for t
    - `web/{input-sender.js,app.js}` and `linux/src/{tr_input_wayland.c,input/,host/tr_host_media.c}`: new data-channel message `0x0a` (relative movement) and `audio-out:` choice.
    - `linux/src/host/tr_audio_output.[ch]` (new): mute and restore the computer's sound.
 5. Meshlyn's pixel `M_` logo replaces the upstream icon (`web/icon.svg`, `web/icon-180.png`, new `web/icon-maskable.svg`, `web/viewer.webmanifest`, theme colour in `web/index.html`).
+
+6. Owner-only access and terminal-only access.
+   - `linux/src/{tr_tailscale.[ch],tr_settings.[ch],main.c}` and `linux/src/host/{tr_host.[ch],tr_host_internal.h,tr_host_http.c,tr_host_status.c}`: requests over Tailscale Serve must come from the computer's owner or a login in `allowed-users` (`--any-user` turns this off); `/api/terminal*` routes; `--no-terminal`.
+   - `linux/src/host/tr_host_term.[ch]` (new): shells over WebSocket.
+   - `linux/src/tailhttp/{tailhttp.[ch],tailhttp_response.c}`: hand over a connection after an upgrade, the `101` reason phrase, and `X-Frame-Options: DENY` on pages.
+   - `linux/CMakeLists.txt`, `linux/tests/{test_peers_auth.c,contracts/test_cli_subcommands.c}`, `tests/linux/test_terminal_contract.py` (new): tests.

@@ -116,8 +116,10 @@ static void print_help(void) {
         "  --direct                           Direct Network mode (0.0.0.0 + session token auth)\n"
         "  --token <TOKEN>                    Custom token for --direct mode\n"
         "  --no-serve                         Do not run 'tailscale serve --bg'\n"
-        "  --allow-local                      Allow WebRTC offers from 127.0.0.1 (testing)\n\n"
-        "Troubleshooting & agent guide: https://tailremote.com/SKILL.md\n",
+        "  --allow-local                      Allow WebRTC offers from 127.0.0.1 (testing)\n"
+        "  --any-user                         Let any Tailscale user in, not only this computer's owner\n"
+        "  --no-terminal                      Do not offer terminal-only access\n\n"
+        "Setup: see the Meshlyn README\n",
         TAILREMOTE_VERSION);
 }
 
@@ -567,6 +569,10 @@ static int cmd_up(int argc, char **argv) {
             cfg.no_serve = true;
         } else if (strcmp(argv[i], "--allow-local") == 0) {
             cfg.allow_local_offer = true;
+        } else if (strcmp(argv[i], "--any-user") == 0) {
+            cfg.any_user = true;
+        } else if (strcmp(argv[i], "--no-terminal") == 0) {
+            cfg.no_terminal = true;
         } else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
             print_help();
             return 0;

@@ -141,6 +141,17 @@ static void *conn_worker(void *arg) {
     return NULL;
 }
 
+int tailhttp_take_over(tailhttp_conn_t *conn) {
+    if (!conn || conn->response_sent || conn->send_failed) return -1;
+    conn->response_sent = true;
+    conn->keep_alive = false;
+    return conn->fd;
+}
+
+bool tailhttp_server_running(const tailhttp_conn_t *conn) {
+    return conn && conn->srv && atomic_load(&conn->srv->running);
+}
+
 static void *accept_loop(void *arg) {
     tailhttp_server_t *srv = (tailhttp_server_t *)arg;
     struct pollfd pfds[2];

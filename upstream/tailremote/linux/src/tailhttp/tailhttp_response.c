@@ -137,6 +137,7 @@ void tailhttp_pacer_pace(tailhttp_conn_t *conn, size_t bytes, bool check_rdhup) 
 static const char *status_text(int status) {
     switch (status) {
     case 100: return "Continue";
+    case 101: return "Switching Protocols";
     case 103: return "Early Hints";
     case 200: return "OK";
     case 201: return "Created";
@@ -473,7 +474,10 @@ int tailhttp_serve_static(tailhttp_conn_t *conn, const char *web_dir, const char
     }
 
     const char *mime = tailhttp_mime_for_path(resolved);
-    const char *extra = "Cache-Control: no-cache\r\n";
+    /* No page may be framed by another site (the terminal most of all). */
+    const char *extra = strncmp(mime, "text/html", 9) == 0
+        ? "Cache-Control: no-cache\r\nX-Frame-Options: DENY\r\n"
+        : "Cache-Control: no-cache\r\n";
     if (tailhttp_send_file(conn, resolved, mime, extra) != 0) {
         if (!conn->response_sent) {
             return tailhttp_send_error(conn, 404, "Not found", NULL, false);
