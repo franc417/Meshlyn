@@ -49,3 +49,4 @@ The exact source delta is visible in the Meshlyn V2 version-control change for t
    - `web/{index.html,mobile-ui.js,input-touch.js,style.css}`: on-screen mouse removed; pointer-mode button; edge push.
    - `web/{input-sender.js,app.js}` and `linux/src/{tr_input_wayland.c,input/,host/tr_host_media.c}`: new data-channel message `0x0a` (relative movement) and `audio-out:` choice.
    - `linux/src/host/tr_audio_output.[ch]` (new): mute and restore the computer's sound.
+5. Meshlyn's pixel `M_` logo replaces the upstream icon (`web/icon.svg`, `web/icon-180.png`, new `web/icon-maskable.svg`, `web/viewer.webmanifest`, theme colour in `web/index.html`).

@@ -100,6 +100,8 @@ Meshlyn has its own identity, so it can run on a computer that also has TailRemo
 | User service | `meshlyn-host.service` | `tailremote-host.service` |
 | Web files | the clone's `upstream/tailremote/web` | `/usr/share/tailremote/web` |
 
+Meshlyn's logo is a black-and-white pixel `M_` (`upstream/tailremote/web/icon.svg`; `icon-maskable.svg` is the Android home-screen version).
+
 `meshlyn up` prints the web folder it serves, and the viewer's title says **Meshlyn**. If it says TailRemote, you have opened the other program's link. Upstream update checks are off, because installing a TailRemote release would replace Meshlyn with TailRemote.
 
 The imported Linux CMake project registers Python contract tests from `upstream/tailremote/tests/linux/`. The complete upstream `tests/linux/` directory is retained, including the HTTP/security contract test, Debian packaging contract test, native-panel lifecycle/fuzz test, and theme-watch test. The two upstream web-minification helpers used by Debian packaging are retained under `upstream/tailremote/scripts/`. Python's standard library is sufficient for these scripts; the HTTP contract test is passed the CMake-built `tailhttp_test_host` executable by CTest.
