@@ -78,6 +78,7 @@ flowchart LR
 | Access | Checks who is asking, signs in, grants view or control, keeps a log | New |
 | Web app | Phone and browser screens, keyboard, trackpad | Exists, needs restyle |
 | Devices | Device list, plus SSH from `mesh` | List exists, SSH to add |
+| Terminal | A shell without streaming the desktop, as in Termux | New |
 | Desktop app | Status, QR code, link, devices, launch at login | Exists, needs restyle |
 
 ## One link for the phone and any laptop
@@ -109,7 +110,17 @@ The phone view and the desktop app are as minimal as possible and look like a fi
 - **One look everywhere.** One icon set, one typeface, one accent colour, dark by default.
 - **Nothing demo-like.** No debug figures, sample data, emoji icons or explanatory paragraphs. Empty, loading and error states are designed. The name and icon are Meshlyn's.
 
-This covers the phone viewer, the desktop app with status and QR code (the "laptop app"), and the sign-in and approval screens.
+This covers the phone viewer, the terminal, the desktop app with status and QR code (the "laptop app"), and the sign-in and approval screens.
+
+The name is Meshlyn and the logo is a pixel `M_` in black and white, so it is never mistaken for Tailscale-SSH's `mesh` app.
+
+## Terminal only
+
+Open a shell without streaming the desktop, from the viewer's toolbar, the connection screen or a home-screen shortcut. Termux is the reference for the extra keys, the gestures and copy and paste. Only the computer's owner, over the private link, gets a shell.
+
+## Setup
+
+One command installs Meshlyn, starts it at login and publishes the link; it can check what is missing and remove everything again. Later, the desktop app should offer the same fixes with one tap.
 
 ## Phases
 
@@ -121,3 +132,11 @@ This covers the phone viewer, the desktop app with status and QR code (the "lapt
 | 3. Interface | Icons, type and colours; phone view and desktop app; Meshlyn branding | Every screen follows Look and feel |
 | 4. Devices and SSH | SSH from the device list, several accounts | SSH or a desktop opens from the app |
 | 5. Retire the old path | Guest sharing in Meshlyn; no Sunshine or Moonlight | Tailscale-SSH is no longer needed |
+
+## Progress
+
+As of 2027-01-01, on the branch `feature/web-keyboard-trackpad`:
+
+- **Built:** Meshlyn's own name, ports and logo; the original keyboard, gestures and trackpad behaviour; sound output choice; owner-only access with a log of shells; the terminal screen; the setup script.
+- **Still open:** view or control rights (phase 1); the sign-in link for a laptop without Tailscale (phase 2); the restyled desktop app and one-tap fixes in it (phase 3); the device list and SSH to other computers (phase 4); guest sharing (phase 5).
+- **Not yet tried on a real desktop:** screen capture, input and muting, and the setup script on Arch.

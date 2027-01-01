@@ -53,10 +53,16 @@ fi
 
 echo "Found wayland-protocols $(pkg-config --modversion wayland-protocols) at $WAYLAND_PROTOCOLS_DATA_DIR"
 
+# MESHLYN_SKIP_TESTS=1 builds only the program (setup.sh uses this).
+TESTING=ON
+[[ -n "${MESHLYN_SKIP_TESTS:-}" ]] && TESTING=OFF
+
 cmake -S "$SOURCE" -B "$BUILD_DIR" -G Ninja \
   -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
   -DTAILREMOTE_VERSION="${MESHLYN_UPSTREAM_HOST_VERSION:-2.5.1-meshlyn-baseline}" \
-  -DBUILD_TESTING=ON
+  -DBUILD_TESTING="$TESTING"
 cmake --build "$BUILD_DIR" --parallel "$JOBS"
-ctest --test-dir "$BUILD_DIR" --output-on-failure
+if [[ "$TESTING" == ON ]]; then
+  ctest --test-dir "$BUILD_DIR" --output-on-failure
+fi
 printf '\nBuilt Meshlyn: %s/meshlyn\nRun it with:   %s/meshlyn up\n' "$BUILD_DIR" "$BUILD_DIR"

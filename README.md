@@ -4,7 +4,7 @@
 
 This repository begins with an explicitly attributed upstream Linux host, browser viewer, shared media components, and TailRTC transport snapshot from [TailRemote](https://github.com/LewisOrton/tailremote). The first engineering milestone is to reproduce and test that known-working native baseline before adapting it into Meshlyn's own product architecture.
 
-> **Development status:** bootstrap / upstream integration baseline. The imported Linux executable and UI still contain upstream TailRemote names and behaviour. The original Android keyboard and two of its trackpad gestures now work in the browser viewer; the Tailscale-SSH device registry and SSH workflows are not integrated yet.
+> **Development status:** early. The host, viewer and desktop app run under Meshlyn's own name, with the original Android keyboard and gestures, a terminal screen and a one-command setup. The Tailscale-SSH device registry and SSH workflows are not integrated yet.
 
 ## Product direction
 
@@ -25,6 +25,7 @@ upstream/tailremote/
   web/         Host-served browser viewer
   scripts/     Upstream packaging and web-asset build helpers
   tests/mesh-keyboard.test.mjs  Meshlyn on-screen keyboard tests
+  tests/terminal-ui.test.mjs    Meshlyn terminal page tests
   tests/linux/ Linux HTTP, packaging, and native-panel contract/smoke tests
   tests/media/ Media clock contract test required by the Linux CMake project
   *.upstream   Preserved upstream documentation and changelog
@@ -33,11 +34,31 @@ docs/
   remodel-plan.md  The remodel plan and its phases
   decisions/   Architecture decision records
   audit/       Findings from the original Tailscale-SSH source archive
-scripts/       Reproducible local build/test entry points
+scripts/       Setup, and reproducible local build/test entry points
 .github/       CI workflows
 ```
 
 The import is deliberately isolated under `upstream/tailremote/`. Meshlyn-specific adapters and services will be implemented outside that tree. The upstream Linux CMake project also consumes the root-level `tests/media/media_clock_contract.c` contract test; this sibling `tests/media/` directory is included in the import because it is a build input, not optional documentation. Any modifications to imported upstream files must be identified in commits and reflected in `upstream/tailremote/UPSTREAM.md`.
+
+## Set up (Linux)
+
+On the computer you want to reach, in a clone of this repository:
+
+```bash
+./scripts/setup.sh
+```
+
+It installs the missing packages (with `pacman` on Arch, or `apt` on Debian, Ubuntu and Mint), builds Meshlyn, installs it under `~/.local`, adds **Meshlyn** to the app menu, starts it at login (`meshlyn-host.service`) and publishes your private link with Tailscale Serve. Then it prints the link and a QR code for your phone. It uses `sudo` only for packages and Tailscale. The first time, Tailscale may print an address to sign in or to turn on HTTPS: open it. Where Tailscale is not in the package list, install it from https://tailscale.com/download/linux first.
+
+Running it again is safe, and is also how you update after `git pull`.
+
+- `./scripts/setup.sh --check` shows what is ready and what is missing, with the fix for each. It changes nothing.
+- `./scripts/setup.sh --remove` stops Meshlyn and removes it. Your settings in `~/.config/meshlyn` are kept.
+- `--yes` skips the questions, and `--skip-deps` leaves system packages alone.
+
+In a session without Wayland (Linux Mint's default Cinnamon, for example) the screen cannot be shown, but the [terminal](#terminal-only-access) works.
+
+`./scripts/test-setup.sh` tests the script against stand-ins for the package manager, systemd and Tailscale, in a throwaway folder.
 
 ## Linux development target
 

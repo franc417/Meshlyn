@@ -61,3 +61,7 @@ jobs:
         run: cmake --build build/linux-host --parallel 2
       - name: Test
         run: ctest --test-dir build/linux-host --output-on-failure
+      - name: Check the setup script
+        run: |
+          shellcheck scripts/*.sh
+          bash scripts/test-setup.sh

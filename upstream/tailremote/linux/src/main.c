@@ -119,7 +119,7 @@ static void print_help(void) {
         "  --allow-local                      Allow WebRTC offers from 127.0.0.1 (testing)\n"
         "  --any-user                         Let any Tailscale user in, not only this computer's owner\n"
         "  --no-terminal                      Do not offer terminal-only access\n\n"
-        "Setup: see the Meshlyn README\n",
+        "Setup: run scripts/setup.sh from a clone (see the Meshlyn README)\n",
         TAILREMOTE_VERSION);
 }
 
