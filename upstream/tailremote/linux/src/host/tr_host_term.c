@@ -454,6 +454,7 @@ typedef struct {
     buffer_t rx;        /* bytes from the socket not yet parsed */
     buffer_t message;   /* a message arriving in fragments */
     unsigned message_op;
+    bool close_sent; /* the screen closed first and has had its answer */
     buffer_t input;     /* typed bytes the shell has not taken yet */
 } link_t;
 
@@ -502,6 +503,7 @@ static bool read_frames(link_t *l) {
 
         if (op == WS_CLOSE) {
             ws_send(l->fd, WS_CLOSE, NULL, 0);
+            l->close_sent = true;
             return false;
         } else if (op == WS_PING) {
             if (len > 125 || !ws_send(l->fd, WS_PONG, payload, (size_t)len)) return false;
@@ -563,11 +565,6 @@ void tr_terminals_attach(tr_terminals_t *t, tailhttp_conn_t *conn,
                          const tailhttp_req_t *req, const char *who) {
     if (!t) {
         tailhttp_send_error(conn, 404, "Terminal unavailable.", NULL, false);
-        return;
-    }
-    if (geteuid() == 0) {
-        tailhttp_send_error(conn, 403, "Meshlyn does not open a terminal while running as root.",
-                            NULL, false);
         return;
     }
     if (!is_websocket_request(req)) {
@@ -737,7 +734,7 @@ void tr_terminals_attach(tr_terminals_t *t, tailhttp_conn_t *conn,
         snprintf(note, sizeof(note), "{\"type\":\"exit\",\"code\":%d}", finished_code);
         ws_send_text(l.fd, note);
     }
-    ws_send(l.fd, WS_CLOSE, NULL, 0);
+    if (!l.close_sent) ws_send(l.fd, WS_CLOSE, NULL, 0);
     close(wake_pipe[0]);
     close(wake_pipe[1]);
     if (l.pty >= 0) close(l.pty);

@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #define TR_AUTH_MAX_FAILS            5
 #define TR_AUTH_WINDOW_MS            60000ULL
@@ -365,6 +366,11 @@ static void handle_terminal(tr_host_t *host, tailhttp_conn_t *conn, const tailht
     }
     if (host->cfg.no_terminal) {
         tailhttp_send_error(conn, 403, "The terminal is turned off on this computer.", NULL, false);
+        return;
+    }
+    if (geteuid() == 0) {
+        tailhttp_send_error(conn, 403, "Meshlyn does not open a terminal while running as root.",
+                            NULL, false);
         return;
     }
     bool get = strcmp(req->method, "GET") == 0;

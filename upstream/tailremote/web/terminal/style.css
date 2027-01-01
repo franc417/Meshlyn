@@ -1,0 +1,282 @@
+/* Meshlyn terminal: black and white, small text, nothing that is not needed. */
+:root {
+  color-scheme: dark;
+  --line: #1f1f1f;
+  --dim: #8c8c8c;
+  --press: #262626;
+  --bar: 40px;
+  --app-height: 100dvh;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  overscroll-behavior: none;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: var(--app-height);
+  font: 12px/1.3 ui-monospace, "Roboto Mono", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- top bar ---- */
+#bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: calc(var(--bar) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--line);
+}
+
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  border-radius: 8px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.icon:active { background: var(--press); }
+.gap { flex: 1; }
+
+#tabs {
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--dim);
+}
+
+.tab.selected { color: #fff; background: #111; border-color: #2c2c2c; }
+
+.tabName {
+  max-width: 120px;
+  height: 100%;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tabClose {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  min-width: 22px;
+  margin: 0 2px 0 -4px;
+  border-radius: 5px;
+}
+
+.tabClose svg { width: 12px; height: 12px; }
+.tabClose.confirm { padding: 0 6px; background: #fff; color: #000; font-size: 11px; }
+
+/* ---- terminals ---- */
+#screens {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.screen {
+  position: absolute;
+  inset: 4px max(2px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
+  touch-action: none;
+}
+
+.screen .xterm { height: 100%; }
+
+.handle {
+  position: absolute;
+  z-index: 8;
+  width: 22px;
+  height: 22px;
+  background: #fff;
+  border-radius: 50%;
+  touch-action: none;
+}
+
+.handle.start, .handle.end.flipped { transform: translateX(-100%); border-radius: 50% 3px 50% 50%; }
+.handle.end, .handle.start.flipped { transform: none; border-radius: 3px 50% 50% 50%; }
+
+#selectionBar {
+  position: absolute;
+  z-index: 9;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  background: #fff;
+  color: #000;
+  border-radius: 9px;
+  white-space: nowrap;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .6);
+}
+
+#selectionBar button { height: 34px; padding: 0 14px; }
+#selectionBar button + button { border-left: 1px solid #ddd; }
+
+#badge, #toast {
+  position: absolute;
+  z-index: 9;
+  padding: 5px 10px;
+  border: 1px solid #333;
+  border-radius: 7px;
+  background: #0b0b0b;
+  pointer-events: none;
+}
+
+#badge { top: 6px; right: 8px; color: var(--dim); }
+#toast { bottom: 10px; left: 50%; transform: translateX(-50%); max-width: 90%; text-align: center; }
+
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  background: rgba(0, 0, 0, .9);
+}
+
+.cover button {
+  min-width: 120px;
+  padding: 9px 16px;
+  border: 1px solid #333;
+  border-radius: 8px;
+}
+
+.cover button.primary { background: #fff; color: #000; border-color: #fff; }
+.cover .row { display: flex; gap: 10px; }
+
+.cover textarea {
+  width: min(100%, 480px);
+  padding: 8px;
+  font: inherit;
+  color: #fff;
+  background: #0b0b0b;
+  border: 1px solid #333;
+  border-radius: 8px;
+  user-select: text;
+}
+
+.offscreen { position: fixed; top: -1000px; opacity: 0; }
+
+/* ---- extra keys ---- */
+#extraKeys {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 2px max(2px, env(safe-area-inset-right)) max(2px, env(safe-area-inset-bottom)) max(2px, env(safe-area-inset-left));
+  border-top: 1px solid var(--line);
+  touch-action: none;
+}
+
+.key {
+  position: relative;
+  height: 38px;
+  border-radius: 6px;
+  letter-spacing: .02em;
+  touch-action: none;
+}
+
+.key.pressed { background: var(--press); }
+.key[data-state="once"], .key[data-state="locked"] { background: #fff; color: #000; }
+.key[data-state="locked"] { text-decoration: underline; text-underline-offset: 4px; }
+
+.popup {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  height: 38px;
+  font-size: 15px;
+  background: #fff;
+  color: #000;
+  border-radius: 7px;
+}
+
+/* A phone on its side: one row, with the arrows together under the right thumb. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --bar: 34px; }
+  .icon { width: 32px; height: 28px; }
+  .tab { height: 26px; }
+  #extraKeys { grid-template-columns: repeat(14, 1fr); }
+  .key { height: 32px; font-size: 11px; }
+  .key[data-key="esc"] { order: 1; }
+  .key[data-key="tab"] { order: 2; }
+  .key[data-key="ctrl"] { order: 3; }
+  .key[data-key="alt"] { order: 4; }
+  .key[data-key="slash"] { order: 5; }
+  .key[data-key="minus"] { order: 6; }
+  .key[data-key="home"] { order: 7; }
+  .key[data-key="end"] { order: 8; }
+  .key[data-key="pgup"] { order: 9; }
+  .key[data-key="pgdn"] { order: 10; }
+  .key[data-key="left"] { order: 11; }
+  .key[data-key="down"] { order: 12; }
+  .key[data-key="up"] { order: 13; }
+  .key[data-key="right"] { order: 14; }
+}
+
+/* A real keyboard and mouse need no extra keys. */
+@media (hover: hover) and (pointer: fine) {
+  #extraKeys { display: none; }
+}
+
+/* On a narrow phone, pinching changes the text size. */
+@media (max-width: 439px) {
+  .size { display: none; }
+}

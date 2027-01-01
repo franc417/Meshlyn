@@ -149,14 +149,30 @@ Over Tailscale, Meshlyn only lets in the account that owns this computer. Tailsc
 - Tagged devices have no user login, so they are refused without `--any-user`. A tagged computer has no owner: list the logins in `allowed-users`.
 - The Direct Network link and the page on the computer itself are unchanged, with their own token and local key.
 
-## Terminal-only access (computer side)
+## Terminal-only access
 
-Meshlyn can give a shell without streaming the desktop. The computer side is in place; the screen for it is not built yet.
+Meshlyn can give you a shell without streaming the desktop. Open it with the `>_` button in the viewer's toolbar, with **Open terminal** on the connection screen (which also works when the desktop cannot be shown), or by adding `/terminal` to your Meshlyn link. An installed web app has a **Terminal** shortcut on its icon.
 
-- `GET /api/terminal` opens your login shell over a WebSocket. `GET /api/terminal/sessions` lists the shells and `DELETE /api/terminal/sessions/<id>` closes one.
-- Up to 8 shells. A shell keeps running when the screen goes away, and the next screen is sent what it missed (the last 256 KB). A shell nobody looks at for 24 hours is ended.
-- It runs as your user. It is refused when Meshlyn runs as root, on the Direct Network link (not encrypted), from any other web page, and with `meshlyn up --no-terminal`.
+The screen is built on [xterm.js](https://github.com/xtermjs/xterm.js), with touch gestures as in Termux:
+
+- **Tabs** for up to 8 shells, each named after the program it is running. Closing a tab that is busy asks first.
+- **Extra keys:** Esc, Tab, Ctrl, Alt, `/`, `-`, Home, End, page keys and arrows. Tap Ctrl or Alt for the next key only; hold it to lock. Swipe up on `/` for `\`, and on `-` for `|`.
+- **Touch:** tap to type, drag to scroll, pinch to change the text size.
+- **Copy and paste:** hold to select a word, drag the handles to widen it, then **Copy**. With nothing selected, the top bar's copy button copies the visible screen. Paste reads the clipboard, or shows a box to paste into if the browser will not share it. With a physical keyboard, Ctrl+Shift+C copies.
+- A shell keeps running when the screen goes away. The page reconnects by itself and replays what it missed. A shell that is open on another screen can be moved to this one with **Use it here**.
+
+Rules on the computer side:
+
+- Up to 8 shells. The replay holds the last 256 KB, and a shell nobody looks at for 24 hours is ended.
+- The shell runs as your user. It is refused when Meshlyn runs as root, on the Direct Network link (not encrypted), from any other web page, and with `meshlyn up --no-terminal`.
 - The computer's log records who opened, returned to and closed each shell.
+- For scripts and other screens: `GET /api/terminal` (WebSocket), `GET /api/terminal/sessions`, `DELETE /api/terminal/sessions/<id>`.
+
+Run the terminal page's tests with Node 22 or newer:
+
+```bash
+node --test upstream/tailremote/tests/terminal-ui.test.mjs
+```
 
 ## Legacy functionality to preserve
 

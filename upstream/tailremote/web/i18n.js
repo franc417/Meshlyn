@@ -1,4 +1,4 @@
-export const I18N_VERSION = '6f046e375764';
+export const I18N_VERSION = 'fade615f293c';
 
 export const SUPPORTED_LOCALES = [
   'en',
@@ -58,6 +58,7 @@ const EN_DICT = {
   "conn.diagNoVideo": "Connected · waiting for video…",
   "conn.diagDecode": "Connected · starting video…",
   "conn.addVirtual": "Add virtual display",
+  "conn.openTerminal": "Open terminal",
   "conn.sameDevice": "This is your own desktop. Choose another desktop from the TailRemote menu.",
   "conn.displayGone": "This display is no longer connected.",
   "conn.needScreenPerm": "Enable Screen Recording on the host to view its desktop.",
@@ -93,6 +94,7 @@ const EN_DICT = {
   "toolbar.mouseAria": "Toggle mouse buttons",
   "toolbar.keys": "Keys",
   "toolbar.fullscreen": "Full screen",
+  "toolbar.terminal": "Terminal",
   "toolbar.exitFullscreen": "Exit full screen",
   "toolbar.fullscreenAria": "Toggle full screen",
   "toolbar.showControls": "Show controls",

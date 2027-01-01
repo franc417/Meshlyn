@@ -23,3 +23,11 @@ The original Tailscale-SSH archive is used as a reference for feature migration.
 
 - License: MIT, Copyright (c) 2026 remote-hid contributors
 - License text: `upstream/tailremote/web/mesh-keyboard.LICENSE`
+
+## xterm.js (browser terminal)
+
+`upstream/tailremote/web/vendor/xterm/` holds unmodified build files from the npm packages `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0.
+
+- Upstream: https://github.com/xtermjs/xterm.js
+- License: MIT
+- License texts: `upstream/tailremote/web/vendor/xterm/LICENSE` and `LICENSE.addon-fit`

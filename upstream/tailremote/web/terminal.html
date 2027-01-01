@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Meshlyn Terminal</title>
+  <link rel="manifest" href="/viewer.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon-180.png" />
+  <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
+  <link rel="stylesheet" href="/terminal/style.css" />
+  <script type="module" src="/terminal/app.js"></script>
+</head>
+<body>
+  <header id="bar">
+    <a class="icon" href="/" aria-label="Desktop" title="Desktop">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1.5"/><path d="M5.5 13.75h5M8 11v2.75"/></svg>
+    </a>
+    <nav id="tabs" role="tablist" aria-label="Terminals"></nav>
+    <button id="newTab" class="icon" type="button" aria-label="New terminal" title="New terminal">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>
+    </button>
+    <span class="gap"></span>
+    <button id="smaller" class="icon size" type="button" aria-label="Smaller text" title="Smaller text">A−</button>
+    <button id="larger" class="icon size" type="button" aria-label="Larger text" title="Larger text">A+</button>
+    <button id="copy" class="icon" type="button" aria-label="Copy" title="Copy (Ctrl+Shift+C)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8.5" rx="1.5"/><path d="M10.5 5.5V3.75c0-.69-.56-1.25-1.25-1.25h-5C3.56 2.5 3 3.06 3 3.75v6c0 .69.56 1.25 1.25 1.25H5.5"/></svg>
+    </button>
+    <button id="paste" class="icon" type="button" aria-label="Paste" title="Paste (Ctrl+Shift+V)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3H4.25C3.56 3 3 3.56 3 4.25v8.5c0 .69.56 1.25 1.25 1.25h7.5c.69 0 1.25-.56 1.25-1.25v-8.5C13 3.56 12.44 3 11.75 3H10.5"/><rect x="5.5" y="1.75" width="5" height="2.75" rx="1"/></svg>
+    </button>
+  </header>
+
+  <main id="screens">
+    <div id="badge" hidden role="status">Reconnecting…</div>
+    <div id="selectionBar" hidden role="toolbar" aria-label="Selection">
+      <button type="button" data-act="copy">Copy</button>
+      <button type="button" data-act="paste">Paste</button>
+      <button type="button" data-act="all">All</button>
+      <button type="button" data-act="done" aria-label="Done">✕</button>
+    </div>
+    <div id="toast" hidden role="status"></div>
+    <div id="notice" class="cover" hidden></div>
+    <div id="pasteBox" class="cover" hidden>
+      <p>Press and hold the box, then tap Paste.</p>
+      <textarea rows="4" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Text to paste"></textarea>
+      <div class="row">
+        <button type="button" id="pasteSend" class="primary">Send</button>
+        <button type="button" id="pasteCancel">Cancel</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="extraKeys" role="toolbar" aria-label="Extra keys"></div>
+</body>
+</html>

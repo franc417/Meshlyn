@@ -30,7 +30,7 @@ jobs:
         run: ctest --test-dir build/tailrtc --output-on-failure
 
   web:
-    name: Web viewer keyboard tests
+    name: Web viewer and terminal tests
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: 22
       - name: Test
-        run: node --test upstream/tailremote/tests/mesh-keyboard.test.mjs
+        run: node --test upstream/tailremote/tests/mesh-keyboard.test.mjs upstream/tailremote/tests/terminal-ui.test.mjs
 
   linux-host:
     name: Native Linux host compile and contract tests

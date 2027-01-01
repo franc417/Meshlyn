@@ -340,6 +340,11 @@ function startViewer() {
   }
   refreshPin();
 
+  function showTerminalEntry(status) {
+    $('terminalButton').hidden = !status.terminal;
+    $('openTerminal').hidden = !status.terminal;
+  }
+
   function showNoDisplay(status) {
     const message = status.desktopSessionUnavailable
       ? t(status.runningAsRoot ? 'conn.desktopRoot' : 'conn.desktopUnavailable')
@@ -361,6 +366,7 @@ function startViewer() {
       const status = await api('/api/status');
       if (!isSelectionCurrent(generation)) return;
       host = status;
+      showTerminalEntry(status);
       if (overlay.completedUpdateVersion && status.update?.current !== overlay.completedUpdateVersion) {
         overlay.clearCompletedUpdateVersion();
       }
@@ -508,6 +514,7 @@ function startViewer() {
         const status = await api('/api/status');
         if (getCurrent() !== activeSession || !isSelectionCurrent(gen)) return;
         host = status;
+        showTerminalEntry(status);
         const next = display ? status.displays.find((d) => d.id === display.id) : null;
         if (next) {
           await selectDisplay(next, false, beginSelection(), false);
@@ -575,6 +582,8 @@ function startViewer() {
   $('switchDirection').onclick = () => session.connect(true);
   $('keepDirection').onclick = () => overlay.showConnection(t('conn.kept'), true);
   $('reconnect').onclick = load;
+  $('terminalButton').onclick = () => location.assign('/terminal');
+  $('openTerminal').onclick = () => location.assign('/terminal');
   $('dataSaverButton').onclick = () => {
     if (overlay.hostUpdating || !display || !prefs) return;
     session.resetStartupRecovery();

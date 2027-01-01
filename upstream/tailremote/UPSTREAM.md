@@ -56,3 +56,7 @@ The exact source delta is visible in the Meshlyn V2 version-control change for t
    - `linux/src/host/tr_host_term.[ch]` (new): shells over WebSocket.
    - `linux/src/tailhttp/{tailhttp.[ch],tailhttp_response.c}`: hand over a connection after an upgrade, the `101` reason phrase, and `X-Frame-Options: DENY` on pages.
    - `linux/CMakeLists.txt`, `linux/tests/{test_peers_auth.c,contracts/test_cli_subcommands.c}`, `tests/linux/test_terminal_contract.py` (new): tests.
+
+7. Terminal screen in the browser viewer.
+   - Added: `web/terminal.html`, `web/terminal/` (page scripts and style), `web/vendor/xterm/` (xterm.js 6.0.0 and addon-fit 0.11.0, MIT), `tests/terminal-ui.test.mjs`.
+   - `web/{index.html,app.js,style.css,viewer.webmanifest,i18n.js,i18n/*.json}`: Terminal button in the toolbar and on the connection screen, and a home-screen shortcut.
