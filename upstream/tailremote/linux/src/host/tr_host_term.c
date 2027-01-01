@@ -645,39 +645,20 @@ void tr_terminals_attach(tr_terminals_t *t, tailhttp_conn_t *conn,
     bool finished = false;
     int finished_code = 0;
 
+    /* A short queue in the socket, so a slow screen sees Ctrl+C take effect
+     * soon: what it cannot keep up with is dropped from the ring instead. */
+    int send_buffer = 64 * 1024;
+    setsockopt(l.fd, SOL_SOCKET, SO_SNDBUF, &send_buffer, sizeof(send_buffer));
+
     while (ok && tailhttp_server_running(conn)) {
-        /* Send whatever the shell has written. */
-        bool ended = false, replaced = false, stopping = false;
-        int exit_code = 0;
-        while (ok) {
-            pthread_mutex_lock(&t->mu);
-            stopping = t->stopping;
-            replaced = !stopping && s->attach != attach;
-            size_t n = 0;
-            bool cut = false;
-            if (!stopping && !replaced) {
-                uint64_t before = sent;
-                n = ring_read(s, &sent, chunk, TERM_CHUNK);
-                cut = first_chunk && sent - n > before;
-                ended = s->exited && sent == s->total;
-                exit_code = s->exit_code;
-            }
-            pthread_mutex_unlock(&t->mu);
-            if (!n) break;
-            /* Old output was dropped: start at a line, not inside an escape code. */
-            const uint8_t *from = chunk;
-            if (cut) {
-                const uint8_t *newline = memchr(chunk, '\n', n);
-                if (newline) {
-                    n -= (size_t)(newline + 1 - chunk);
-                    from = newline + 1;
-                }
-            }
-            first_chunk = false;
-            ok = ws_send(l.fd, WS_BINARY, from, n);
-            if (replaying && sent >= replay_end) break;
-        }
-        if (stopping || !ok) break;
+        pthread_mutex_lock(&t->mu);
+        bool stopping = t->stopping;
+        bool replaced = !stopping && s->attach != attach;
+        bool pending = sent < s->total;
+        bool exited = s->exited;
+        int exit_code = s->exit_code;
+        pthread_mutex_unlock(&t->mu);
+        if (stopping) break;
         if (replaced) {
             ws_send_text(l.fd, "{\"type\":\"taken\"}");
             break;
@@ -687,14 +668,16 @@ void tr_terminals_attach(tr_terminals_t *t, tailhttp_conn_t *conn,
             ok = ws_send_text(l.fd, "{\"type\":\"replay-end\"}");
             continue;
         }
-        if (ended) {
+        if (!pending && exited) {
             finished = true;
             finished_code = exit_code;
             break;
         }
 
+        bool listen = l.input.len < WS_MAX_MESSAGE;
         struct pollfd p[3] = {
-            { .fd = l.input.len < WS_MAX_MESSAGE ? l.fd : -1, .events = POLLIN },
+            { .fd = listen || pending ? l.fd : -1,
+              .events = (short)((listen ? POLLIN : 0) | (pending ? POLLOUT : 0)) },
             { .fd = wake_pipe[0], .events = POLLIN },
             { .fd = l.input.len ? l.pty : -1, .events = POLLOUT },
         };
@@ -704,21 +687,51 @@ void tr_terminals_attach(tr_terminals_t *t, tailhttp_conn_t *conn,
             char drain[64];
             while (read(wake_pipe[0], drain, sizeof(drain)) > 0) {}
         }
-        if (p[0].revents & (POLLIN | POLLHUP | POLLERR)) {
+        /* What was typed goes first, ahead of more output. */
+        if (listen && (p[0].revents & (POLLIN | POLLHUP | POLLERR))) {
             uint8_t received[4096];
             ssize_t n = recv(l.fd, received, sizeof(received), 0);
             if (n <= 0 || !buffer_add(&l.rx, received, (size_t)n) || !read_frames(&l)) break;
             last_rx = now_ms();
+        } else if (p[0].revents & (POLLHUP | POLLERR)) {
+            break;
         }
         if (l.input.len) {
             ssize_t n = l.pty >= 0 ? write(l.pty, l.input.data, l.input.len) : -1;
             if (n > 0) buffer_drop(&l.input, (size_t)n);
             else if (l.pty < 0 || (errno != EAGAIN && errno != EINTR)) l.input.len = 0;
         }
+        /* One piece of output at a time, and only when the socket has room. */
+        if (p[0].revents & POLLOUT) {
+            size_t n = 0;
+            bool dropped = false;
+            pthread_mutex_lock(&t->mu);
+            if (!t->stopping && s->attach == attach) {
+                uint64_t before = sent;
+                n = ring_read(s, &sent, chunk, TERM_CHUNK);
+                dropped = sent - n > before;
+            }
+            pthread_mutex_unlock(&t->mu);
+            if (n) {
+                /* Old output was dropped: start at a line, not inside an escape code. */
+                const uint8_t *from = chunk;
+                if (dropped) {
+                    const uint8_t *newline = memchr(chunk, '\n', n);
+                    if (newline) {
+                        n -= (size_t)(newline + 1 - chunk);
+                        from = newline + 1;
+                    }
+                    /* CAN ends an escape code the last piece left open. */
+                    if (!first_chunk) ok = ws_send(l.fd, WS_BINARY, "\x18\r\n", 3);
+                }
+                first_chunk = false;
+                if (ok && n) ok = ws_send(l.fd, WS_BINARY, from, n);
+            }
+        }
         uint64_t now = now_ms();
         if (now - last_ping >= TERM_PING_MS) {
             last_ping = now;
-            ok = ws_send(l.fd, WS_PING, NULL, 0);
+            ok = ok && ws_send(l.fd, WS_PING, NULL, 0);
         }
         if (now - last_rx >= TERM_DEAD_MS) break; /* the screen vanished */
     }

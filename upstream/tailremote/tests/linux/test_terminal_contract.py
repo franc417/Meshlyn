@@ -207,6 +207,26 @@ def main():
             check(status == expected, "%r gave %d, not %d" % (headers, status, expected))
         check(host.sessions() == [], "a refused request started a shell")
 
+        # A flood of output on a slow screen must not keep Ctrl+C from the shell.
+        flood = Terminal(host)
+        flood_id = flood.message("hello")["id"]
+        flood.type("yes flood\n")
+        flood.sees("flood\r\nflood")
+        time.sleep(1)  # the screen stops reading, and output piles up
+        flood.type("\x03")
+        flood.type("echo calm-$((6*7))\n")
+
+        def calm(t):  # ...and it stays slow
+            time.sleep(0.005)
+            found = b"calm-42" in t.output
+            t.output = t.output[-64:]
+            return found
+
+        flood.until(calm, 8, "the shell to answer after Ctrl+C")
+        status = host.request("DELETE", "/api/terminal/sessions/" + flood_id,
+                              {"Origin": host.origin})[0]
+        check(status == 200, "ending the flood shell gave %d" % status)
+
         first = Terminal(host, "?cols=90&rows=20")
         check(first.status == 101, "upgrade gave %d" % first.status)
         hello = first.message("hello")

@@ -185,6 +185,7 @@ The screen is built on [xterm.js](https://github.com/xtermjs/xterm.js), with tou
 Rules on the computer side:
 
 - Up to 8 shells. The replay holds the last 256 KB, and a shell nobody looks at for 24 hours is ended.
+- A flood of output does not get in the way of typing. On a slow link, older output is skipped so that Ctrl+C takes effect at once.
 - The shell runs as your user. It is refused when Meshlyn runs as root, on the Direct Network link (not encrypted), from any other web page, and with `meshlyn up --no-terminal`.
 - The computer's log records who opened, returned to and closed each shell.
 - For scripts and other screens: `GET /api/terminal` (WebSocket), `GET /api/terminal/sessions`, `DELETE /api/terminal/sessions/<id>`.
