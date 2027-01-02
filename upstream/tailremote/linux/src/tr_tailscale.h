@@ -57,6 +57,15 @@ int64_t tr_parse_rfc3339_utc(const char *s);
 /* Expose http://127.0.0.1:<local_port> on https://<magicdns>:<https_port> via `tailscale serve`. */
 int tr_tailscale_serve_start(uint16_t local_port, uint16_t https_port, char *err_out, size_t err_cap);
 
+/* Publish http://127.0.0.1:<local_port> on the public internet at
+ * https://<dns>:<https_port> with `tailscale funnel`. It does not replace another
+ * setup on that port, and checks that Funnel is really on afterwards (the command
+ * can exit 0 without turning it on). On failure err_out says why and help_out may
+ * hold the address where Funnel is switched on. */
+int tr_tailscale_funnel_start(const char *dns, uint16_t local_port, uint16_t https_port,
+                              char *err_out, size_t err_cap, char *help_out, size_t help_cap);
+int tr_tailscale_funnel_stop(uint16_t https_port);
+
 /* Tear down `tailscale serve` for <https_port>. */
 int tr_tailscale_serve_stop(uint16_t https_port);
 bool tr_tailscale_serve_is_active(uint16_t https_port);

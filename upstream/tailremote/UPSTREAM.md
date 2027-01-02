@@ -60,3 +60,10 @@ The exact source delta is visible in the Meshlyn V2 version-control change for t
 7. Terminal screen in the browser viewer.
    - Added: `web/terminal.html`, `web/terminal/` (page scripts and style), `web/vendor/xterm/` (xterm.js 6.0.0 and addon-fit 0.11.0, MIT), `tests/terminal-ui.test.mjs`.
    - `web/{index.html,app.js,style.css,viewer.webmanifest,i18n.js,i18n/*.json}`: Terminal button in the toolbar and on the connection screen, and a home-screen shortcut.
+
+8. Laptop link: sign-in for browsers without Tailscale, through Funnel.
+   - `linux/src/host/tr_host_public.[ch]` (new): one-time codes, sign-ins and publishing.
+   - `linux/src/host/{tr_host.c,tr_host_internal.h,tr_host_http.c}`: a separate public listener with its own route list, `/api/public*` controls for the owner, and stop/start with the host.
+   - `linux/src/host/tr_host_term.[ch]`: a screen is cut off when its sign-in ends.
+   - `linux/src/{tr_tailscale.[ch],tr_settings.[ch]}`: `tailscale funnel` on port 8443, and the `publicAccess` setting.
+   - `linux/CMakeLists.txt`, `linux/tests/{test_peers_auth.c,contracts/test_direct_token_persistence.c}`: tests.

@@ -385,6 +385,7 @@ static void *reaper_thread_main(void *arg) {
             ts_needs_recovery = tr_host_refresh_tailscale_state(host, periodic_check);
             tr_host_sync_direct_mdns(host);
         }
+        tr_host_public_sync(host, false);
         pthread_mutex_lock(&host->mu);
         bool refresh_update = host->update_refresh_requested;
         bool install_update = host->update_install_requested;
@@ -481,6 +482,9 @@ tr_host_t *tr_host_create(const tr_host_config_t *cfg) {
     host->transfer = tr_transfer_create();
     host->input = tr_input_create();
     host->terminals = tr_terminals_create();
+    pthread_mutex_init(&host->public_mu, NULL);
+    host->public_auth = tr_public_create();
+    host->public_enabled = !host->cfg.direct_mode && tr_settings_load_public();
     tr_omarchy_read_theme(&host->omarchy);
     return host;
 }
@@ -611,6 +615,7 @@ void tr_host_stop(tr_host_t *host) {
     }
     /* Shells first: their connections belong to the server being stopped. */
     tr_terminals_shutdown(host->terminals);
+    tr_host_public_stop(host);
     /* Stop main control server before direct_http */
     if (host->http) {
         tailhttp_stop(host->http);
@@ -663,6 +668,8 @@ void tr_host_destroy(tr_host_t *host) {
     if (!host) return;
     tr_host_stop(host);
     tr_terminals_destroy(host->terminals);
+    tr_public_destroy(host->public_auth);
+    pthread_mutex_destroy(&host->public_mu);
     if (host->input) tr_input_destroy(host->input);
     if (host->transfer) tr_transfer_destroy(host->transfer);
     pthread_cond_destroy(&host->reaper_cv);

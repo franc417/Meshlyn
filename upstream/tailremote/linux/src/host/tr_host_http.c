@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <unistd.h>
 
 #define TR_AUTH_MAX_FAILS            5
@@ -359,7 +360,8 @@ static void send_stranger_refusal(tailhttp_conn_t *conn, const tailhttp_req_t *r
 /* Terminal-only access. A shell is offered over Tailscale HTTPS or on this
  * computer, never on the unencrypted Direct Network link. */
 static void handle_terminal(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp_req_t *req,
-                            bool is_direct_req, const char *expected_origin, const char *who) {
+                            bool is_direct_req, const char *expected_origin, const char *who,
+                            tr_terminals_allowed_cb allowed, void *allowed_ctx) {
     if (is_direct_req) {
         tailhttp_send_error(conn, 403, "The terminal needs the private Tailscale link.", NULL, false);
         return;
@@ -382,7 +384,7 @@ static void handle_terminal(tr_host_t *host, tailhttp_conn_t *conn, const tailht
             tailhttp_send_error(conn, 403, "Open the terminal from Meshlyn.", NULL, false);
             return;
         }
-        tr_terminals_attach(host->terminals, conn, req, who);
+        tr_terminals_attach(host->terminals, conn, req, who, allowed, allowed_ctx);
     } else if (get && strcmp(req->path, "/api/terminal/sessions") == 0) {
         tr_terminals_list(host->terminals, conn);
     } else if (strcmp(req->method, "DELETE") == 0 &&
@@ -393,8 +395,271 @@ static void handle_terminal(tr_host_t *host, tailhttp_conn_t *conn, const tailht
     }
 }
 
+/* ---- the laptop link: a browser without Tailscale, through Funnel ---- */
+
+typedef struct {
+    tr_public_t *auth;
+    uint32_t session;
+} public_session_t;
+
+static bool public_session_allowed(void *ctx) {
+    const public_session_t *s = ctx;
+    return tr_public_session_live(s->auth, s->session, tr_host_now_ms());
+}
+
+#define PUBLIC_COOKIE_TAIL "; Path=/; Secure; HttpOnly; SameSite=Strict"
+#define PUBLIC_CLEAR_COOKIE_HDR "Set-Cookie: " TR_PUBLIC_COOKIE "=; Max-Age=0" PUBLIC_COOKIE_TAIL "\r\n"
+
+/* Only the sign-in page and what it shows are for anyone. */
+static bool public_open_file(const char *path) {
+    return strncmp(path, "/signin/", 8) == 0 || strcmp(path, "/icon.svg") == 0 ||
+           strcmp(path, "/icon-180.png") == 0;
+}
+
+static bool public_member_file(const char *path) {
+    return strncmp(path, "/terminal/", 10) == 0 || strncmp(path, "/vendor/xterm/", 14) == 0 ||
+           strcmp(path, "/viewer.webmanifest") == 0 || strcmp(path, "/icon-maskable.svg") == 0;
+}
+
+static void public_page(tr_host_t *host, tailhttp_conn_t *conn, const char *name,
+                        const char *policy) {
+    char path[PATH_MAX], headers[768];
+    snprintf(path, sizeof(path), "%s/%s", host->web_dir, name);
+    snprintf(headers, sizeof(headers),
+             "Cache-Control: no-store\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\n"
+             "Content-Security-Policy: default-src 'none'; %s; base-uri 'none'; "
+             "frame-ancestors 'none'\r\n",
+             policy);
+    if (tailhttp_send_file(conn, path, "text/html; charset=utf-8", headers) != 0)
+        tailhttp_send_error(conn, 404, "Not found", NULL, false);
+}
+
+static void public_redirect(tailhttp_conn_t *conn, const char *to) {
+    char headers[128];
+    snprintf(headers, sizeof(headers), "Location: %s\r\nCache-Control: no-store\r\n", to);
+    tailhttp_send_bytes(conn, 302, "text/plain; charset=utf-8", "", 0, headers);
+}
+
+static void public_sign_in(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp_req_t *req,
+                           const char *ip) {
+    int wait = auth_rate_limit_retry_after(host, ip);
+    if (wait > 0) {
+        auth_send_rate_limited(conn, wait, false);
+        return;
+    }
+    if (!req->body || req->body_len > 256) {
+        tailhttp_send_error(conn, 400, "Send the code.", NULL, false);
+        return;
+    }
+    tr_jv_t *body = tr_json_parse(req->body, req->body_len);
+    char token[TR_PUBLIC_TOKEN_CHARS + 1];
+    bool ok = tr_public_redeem(host->public_auth, tr_jv_str(tr_jv_get(body, "code"), ""), ip,
+                               tailhttp_header(req, "User-Agent"), tr_host_now_ms(), token);
+    tr_json_free(body);
+    if (!ok) {
+        auth_record_failure(host, ip);
+        fprintf(stderr, "[laptop] wrong or expired code from %s\n", ip);
+        tailhttp_send_error(conn, 401, "That code is wrong or has expired.", NULL, false);
+        return;
+    }
+    auth_clear_failures(host, ip);
+    fprintf(stderr, "[laptop] signed in from %s\n", ip);
+    char cookie[256];
+    snprintf(cookie, sizeof(cookie), "Set-Cookie: " TR_PUBLIC_COOKIE "=%s; Max-Age=%llu"
+             PUBLIC_COOKIE_TAIL "\r\n", token,
+             (unsigned long long)(TR_PUBLIC_SESSION_TTL_MS / 1000));
+    tailhttp_send_json(conn, 200, "{}", 2, cookie);
+}
+
+/* A request from the public internet. It carries no identity, so only the routes
+ * listed here exist for it, and all but the sign-in page need a signed-in cookie. */
+static void handle_public_request(tr_host_t *host, tailhttp_conn_t *conn,
+                                  const tailhttp_req_t *req) {
+    char authority[320] = "";
+    uint16_t port = 0;
+    pthread_mutex_lock(&host->mu);
+    if (host->public_enabled && host->ts.dns[0])
+        snprintf(authority, sizeof(authority), "%s:%u", host->ts.dns,
+                 (unsigned)TR_PUBLIC_HTTPS_PORT);
+    port = host->public_port;
+    pthread_mutex_unlock(&host->mu);
+
+    char ip[64] = {0};
+    const char *host_hdr = tailhttp_header(req, "Host");
+    if (!authority[0] || !port || !host_hdr || strcasecmp(host_hdr, authority) != 0 ||
+        !is_loopback_ip(req->peer_ip) ||
+        !tr_tailscale_is_trusted_loopback_proxy(req->peer_ip, req->peer_port, port) ||
+        !extract_xff_last_ip(req, ip, sizeof(ip))) {
+        tailhttp_send_error(conn, 403, "Private connection required.", NULL, false);
+        return;
+    }
+
+    char origin[336];
+    snprintf(origin, sizeof(origin), "https://%s", authority);
+    bool read = strcmp(req->method, "GET") == 0 || strcmp(req->method, "HEAD") == 0;
+    const char *sent_origin = tailhttp_header(req, "Origin");
+    if (!read && (!sent_origin || !sent_origin[0] || !tailhttp_origin_matches(sent_origin, origin))) {
+        tailhttp_send_error(conn, 403, "Open this action from Meshlyn.", NULL, false);
+        return;
+    }
+
+    char token[TR_PUBLIC_TOKEN_CHARS + 1] = {0};
+    uint64_t left_ms = 0;
+    uint32_t session = 0;
+    if (tailhttp_cookie(req, TR_PUBLIC_COOKIE, token, sizeof(token)))
+        session = tr_public_session_for(host->public_auth, token, tr_host_now_ms(), &left_ms);
+
+    if (strcmp(req->path, "/api/signin") == 0) {
+        if (strcmp(req->method, "POST") == 0) {
+            public_sign_in(host, conn, req, ip);
+        } else if (!session) {
+            tailhttp_send_error(conn, 401, "Sign in first.", NULL, true);
+        } else if (strcmp(req->method, "GET") == 0) {
+            char answer[64];
+            int n = snprintf(answer, sizeof(answer), "{\"leftSec\":%llu}",
+                             (unsigned long long)(left_ms / 1000));
+            tailhttp_send_json(conn, 200, answer, (size_t)n, NULL);
+        } else if (strcmp(req->method, "DELETE") == 0) {
+            tr_public_end(host->public_auth, session);
+            fprintf(stderr, "[laptop] signed out from %s\n", ip);
+            tailhttp_send_json(conn, 200, "{}", 2, PUBLIC_CLEAR_COOKIE_HDR);
+        } else {
+            tailhttp_send_error(conn, 405, "Method not allowed.", NULL, false);
+        }
+        return;
+    }
+
+    if (strcmp(req->path, "/api/terminal") == 0 || strncmp(req->path, "/api/terminal/", 14) == 0) {
+        if (!session) {
+            tailhttp_send_error(conn, 401, "Sign in first.", NULL, true);
+            return;
+        }
+        public_session_t ctx = {host->public_auth, session};
+        char who[96];
+        snprintf(who, sizeof(who), "a signed-in browser at %s", ip);
+        handle_terminal(host, conn, req, false, origin, who, public_session_allowed, &ctx);
+        return;
+    }
+
+    if (!read) {
+        tailhttp_send_error(conn, 404, "Not found", NULL, false);
+        return;
+    }
+    bool terminal = strcmp(req->path, "/terminal") == 0 || strcmp(req->path, "/terminal.html") == 0;
+    if (strcmp(req->path, "/") == 0) {
+        if (session) public_redirect(conn, "/terminal");
+        else public_page(host, conn, "signin.html",
+                         "script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'");
+    } else if (terminal) {
+        char policy[640];
+        snprintf(policy, sizeof(policy),
+                 "script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                 "font-src 'self' data:; manifest-src 'self'; connect-src 'self' wss://%s", authority);
+        if (session) public_page(host, conn, "terminal.html", policy);
+        else public_redirect(conn, "/");
+    } else if (public_open_file(req->path) || (session && public_member_file(req->path))) {
+        tailhttp_serve_static(conn, host->web_dir, req->path);
+    } else {
+        tailhttp_send_error(conn, 404, "Not found", NULL, false);
+    }
+}
+
+/* The owner's controls for the link: only over Tailscale or on this computer. */
+static void send_public_state(tr_host_t *host, tailhttp_conn_t *conn, int status) {
+    tr_jb_t jb;
+    tr_jb_init(&jb, 512);
+    tr_jb_obj_begin(&jb);
+    pthread_mutex_lock(&host->mu);
+    bool published = host->public_published;
+    tr_jb_kv_bool(&jb, "available",
+                  !host->cfg.direct_mode && !host->cfg.no_terminal && geteuid() != 0);
+    tr_jb_kv_bool(&jb, "enabled", host->public_enabled);
+    tr_jb_kv_bool(&jb, "published", published);
+    tr_jb_kv_str(&jb, "error", host->public_error);
+    tr_jb_kv_str(&jb, "helpUrl", host->public_help);
+    char url[300] = "";
+    if (host->ts.dns[0])
+        snprintf(url, sizeof(url), "https://%s:%u/", host->ts.dns, (unsigned)TR_PUBLIC_HTTPS_PORT);
+    tr_jb_kv_str(&jb, "url", url);
+    pthread_mutex_unlock(&host->mu);
+    tr_public_list(host->public_auth, &jb, tr_host_now_ms());
+    tr_jb_obj_end(&jb);
+    size_t len = 0;
+    char *json = tr_jb_take(&jb, &len);
+    if (json) tailhttp_send_json(conn, status, json, len, NULL);
+    else tailhttp_send_error(conn, 500, "Out of memory", NULL, false);
+    free(json);
+}
+
+static void handle_public_controls(tr_host_t *host, tailhttp_conn_t *conn,
+                                   const tailhttp_req_t *req, bool is_direct_req, const char *who) {
+    if (is_direct_req || host->cfg.direct_mode || !host->public_auth) {
+        tailhttp_send_error(conn, 403, "The laptop link needs Tailscale.", NULL, false);
+        return;
+    }
+    if (strcmp(req->method, "GET") != 0 && !tr_host_is_local_request(host, req, false) &&
+        !tailhttp_header(req, "Origin")) {
+        tailhttp_send_error(conn, 403, "Open this action from Meshlyn.", NULL, false);
+        return;
+    }
+    if (strcmp(req->path, "/api/public") == 0 && strcmp(req->method, "GET") == 0) {
+        send_public_state(host, conn, 200);
+    } else if (strcmp(req->path, "/api/public") == 0 && strcmp(req->method, "POST") == 0) {
+        tr_jv_t *body = tr_json_parse(req->body ? req->body : "", req->body_len);
+        const tr_jv_t *value = tr_jv_get(body, "enabled");
+        bool valid = tr_jv_is_bool(value);
+        bool enable = tr_jv_bool(value, false);
+        tr_json_free(body);
+        if (!valid) {
+            tailhttp_send_error(conn, 400, "Say whether to turn it on.", NULL, false);
+        } else if (enable && (host->cfg.no_terminal || geteuid() == 0)) {
+            tailhttp_send_error(conn, 409, "The laptop link needs the terminal, which is off.",
+                                NULL, false);
+        } else if (!tr_settings_save_public(enable)) {
+            tailhttp_send_error(conn, 500, "Could not save the setting.", NULL, false);
+        } else {
+            pthread_mutex_lock(&host->mu);
+            host->public_enabled = enable;
+            pthread_mutex_unlock(&host->mu);
+            fprintf(stderr, "[laptop] %s turned the link %s\n", who, enable ? "on" : "off");
+            tr_host_public_sync(host, true);
+            send_public_state(host, conn, 200);
+        }
+    } else if (strcmp(req->path, "/api/public/code") == 0 && strcmp(req->method, "POST") == 0) {
+        pthread_mutex_lock(&host->mu);
+        bool published = host->public_published;
+        pthread_mutex_unlock(&host->mu);
+        char code[TR_PUBLIC_CODE_CHARS + 2];
+        if (!published) {
+            tailhttp_send_error(conn, 409, "Turn the laptop link on first.", NULL, false);
+        } else if (!tr_public_new_code(host->public_auth, tr_host_now_ms(), code)) {
+            tailhttp_send_error(conn, 500, "Could not make a code.", NULL, false);
+        } else {
+            char answer[96];
+            int n = snprintf(answer, sizeof(answer), "{\"code\":\"%s\",\"leftSec\":%llu}", code,
+                             (unsigned long long)(TR_PUBLIC_CODE_TTL_MS / 1000));
+            tailhttp_send_json(conn, 200, answer, (size_t)n, NULL);
+        }
+    } else if (strncmp(req->path, "/api/public/sessions/", 21) == 0 &&
+               strcmp(req->method, "DELETE") == 0) {
+        char *end = NULL;
+        unsigned long id = strtoul(req->path + 21, &end, 10);
+        if (end && *end == '\0' && id > 0 && id <= UINT32_MAX &&
+            tr_public_end(host->public_auth, (uint32_t)id)) {
+            fprintf(stderr, "[laptop] %s signed a browser out\n", who);
+            send_public_state(host, conn, 200);
+        } else {
+            tailhttp_send_error(conn, 404, "That sign-in has already ended.", NULL, false);
+        }
+    } else {
+        tailhttp_send_error(conn, 404, "Endpoint not implemented", NULL, false);
+    }
+}
+
+/* `via_public` is set for the listener that Funnel forwards to: browsers on the
+ * tailnet reach it too, at the port in that link. */
 static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
-                                const tailhttp_req_t *req, bool is_direct_req) {
+                                const tailhttp_req_t *req, bool is_direct_req, bool via_public) {
     /* Reject public Tailscale Funnel requests */
     if (tailhttp_header(req, "Tailscale-Funnel-Request") != NULL) {
         tailhttp_send_error(conn, 403, "Private connection required.", NULL, false);
@@ -421,6 +686,11 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
     } else {
         char caller_ip[64] = {0};
         uint16_t bound_port = host->http ? tailhttp_port(host->http) : host->cfg.port;
+        if (via_public) {
+            pthread_mutex_lock(&host->mu);
+            bound_port = host->public_port;
+            pthread_mutex_unlock(&host->mu);
+        }
         if (!is_loopback_ip(req->peer_ip) ||
             !tr_tailscale_is_trusted_loopback_proxy(req->peer_ip, req->peer_port, bound_port) ||
             !extract_xff_last_ip(req, caller_ip, sizeof(caller_ip))) {
@@ -428,15 +698,20 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
             return;
         }
         bool allowed = false;
+        char ts_authority[320] = "";
         pthread_mutex_lock(&host->mu);
-        if (strncmp(host->ts.url, "https://", 8) == 0 && host->ts.url[8] != '\0') {
-            const char *ts_authority = host->ts.url + 8;
-            if (strcmp(host_hdr, ts_authority) == 0 && is_tailnet_ip(caller_ip)) {
-                snprintf(expected_origin, sizeof(expected_origin), "%s", host->ts.url);
-                allowed = true;
-            }
+        if (via_public) {
+            if (host->ts.dns[0])
+                snprintf(ts_authority, sizeof(ts_authority), "%s:%u", host->ts.dns,
+                         (unsigned)TR_PUBLIC_HTTPS_PORT);
+        } else if (strncmp(host->ts.url, "https://", 8) == 0) {
+            snprintf(ts_authority, sizeof(ts_authority), "%s", host->ts.url + 8);
         }
         pthread_mutex_unlock(&host->mu);
+        if (ts_authority[0] && strcmp(host_hdr, ts_authority) == 0 && is_tailnet_ip(caller_ip)) {
+            snprintf(expected_origin, sizeof(expected_origin), "https://%.300s", ts_authority);
+            allowed = true;
+        }
         if (!allowed) {
             tailhttp_send_error(conn, 403, "Unknown host.", NULL, false);
             return;
@@ -595,8 +870,12 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
     }
 
     /* API Routes */
+    if (strcmp(req->path, "/api/public") == 0 || strncmp(req->path, "/api/public/", 12) == 0) {
+        handle_public_controls(host, conn, req, is_direct_req, who);
+        return;
+    }
     if (strcmp(req->path, "/api/terminal") == 0 || strncmp(req->path, "/api/terminal/", 14) == 0) {
-        handle_terminal(host, conn, req, is_direct_req, expected_origin, who);
+        handle_terminal(host, conn, req, is_direct_req, expected_origin, who, NULL, NULL);
         return;
     }
 
@@ -704,12 +983,48 @@ static void host_handle_request(tr_host_t *host, tailhttp_conn_t *conn,
 
 static void host_on_request(tailhttp_conn_t *conn, const tailhttp_req_t *req, void *userdata) {
     tr_host_t *host = (tr_host_t *)userdata;
-    host_handle_request(host, conn, req, host->cfg.direct_mode);
+    host_handle_request(host, conn, req, host->cfg.direct_mode, false);
 }
 
 static void host_on_direct_request(tailhttp_conn_t *conn, const tailhttp_req_t *req, void *userdata) {
     tr_host_t *host = (tr_host_t *)userdata;
-    host_handle_request(host, conn, req, true);
+    host_handle_request(host, conn, req, true, false);
+}
+
+/* Funnel sends strangers here; tailnet devices using the same link arrive too,
+ * with their identity, and are treated as on the private link. */
+static void host_on_public_request(tailhttp_conn_t *conn, const tailhttp_req_t *req,
+                                   void *userdata) {
+    tr_host_t *host = (tr_host_t *)userdata;
+    if (tailhttp_header(req, "Tailscale-Funnel-Request") != NULL)
+        handle_public_request(host, conn, req);
+    else
+        host_handle_request(host, conn, req, false, true);
+}
+
+/* From a stranger, the only body worth reading is the short sign-in one. The
+ * rest are left unread, which closes the connection after the answer. */
+static bool host_public_is_streaming(const tailhttp_req_t *req, void *userdata) {
+    if (tailhttp_header(req, "Tailscale-Funnel-Request") == NULL)
+        return host_is_streaming(req, userdata);
+    return !(strcmp(req->method, "POST") == 0 && strcmp(req->path, "/api/signin") == 0 &&
+             !req->chunked && req->content_length <= 256);
+}
+
+/* A listener of its own, so that a flood from outside cannot use up the
+ * connections of the private link. */
+tailhttp_server_t *tr_host_start_public_listener(tr_host_t *host, uint16_t port) {
+    tailhttp_config_t pcfg;
+    memset(&pcfg, 0, sizeof(pcfg));
+    pcfg.bind_addr = "127.0.0.1";
+    pcfg.port = port;
+    pcfg.on_request = host_on_public_request;
+    pcfg.is_streaming = host_public_is_streaming;
+    pcfg.userdata = host;
+    tailhttp_server_t *srv = tailhttp_create(&pcfg);
+    if (srv && tailhttp_start(srv) == 0) return srv;
+    if (srv) tailhttp_destroy(srv);
+    return NULL;
 }
 
 int tr_host_start_http(tr_host_t *host) {

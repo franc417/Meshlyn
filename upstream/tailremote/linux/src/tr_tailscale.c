@@ -400,6 +400,120 @@ bool tr_tailscale_serve_is_active(uint16_t https_port) {
     return active;
 }
 
+/* What the Serve configuration says about one of this computer's ports. */
+typedef struct {
+    bool taken;     /* in use by something other than our forwarding */
+    bool published; /* ours, and open to the public internet */
+} funnel_port_t;
+
+static bool funnel_port_state(const char *ts_bin, const char *dns, uint16_t local_port,
+                              uint16_t https_port, funnel_port_t *state) {
+    memset(state, 0, sizeof(*state));
+    const char *argv[] = { ts_bin, "serve", "status", "--json", NULL };
+    char *out = NULL;
+    size_t out_len = 0;
+    if (run_cmd_capture(argv, false, &out, &out_len, 256 * 1024) != 0 || !out) {
+        free(out);
+        return false;
+    }
+    tr_jv_t *root = tr_json_parse(out, out_len);
+    free(out);
+    if (!tr_jv_is_obj(root)) {
+        tr_json_free(root);
+        return false;
+    }
+    char port[16], name[300], target[64];
+    snprintf(port, sizeof(port), "%u", (unsigned)https_port);
+    snprintf(name, sizeof(name), "%s:%u", dns, (unsigned)https_port);
+    snprintf(target, sizeof(target), "http://127.0.0.1:%u", (unsigned)local_port);
+    const tr_jv_t *tcp = tr_jv_get(tr_jv_get(root, "TCP"), port);
+    const tr_jv_t *web = tr_jv_get(tr_jv_get(root, "Web"), name);
+    const tr_jv_t *handlers = tr_jv_get(web, "Handlers");
+    bool ours = tr_jv_len(handlers) == 1 &&
+                strcmp(tr_jv_str(tr_jv_get(tr_jv_get(handlers, "/"), "Proxy"), ""), target) == 0;
+    state->taken = (tcp || web) && !ours;
+    state->published = ours && tr_jv_bool(tr_jv_get(tr_jv_get(root, "AllowFunnel"), name), false);
+    tr_json_free(root);
+    return true;
+}
+
+/* The first address in `text` that starts with `prefix`, up to the next space. */
+static bool copy_address(const char *text, const char *prefix, char *out, size_t cap) {
+    const char *at = text ? strstr(text, prefix) : NULL;
+    if (!at || !out || cap == 0) return false;
+    size_t n = strcspn(at, " \t\r\n\"'");
+    while (n > 0 && at[n - 1] == '.') --n;
+    if (n >= cap) return false;
+    memcpy(out, at, n);
+    out[n] = '\0';
+    return true;
+}
+
+TR_TS_TESTABLE int tr_tailscale_funnel_start_with_bin(const char *ts_bin, const char *timeout_bin,
+                                                      const char *dns, uint16_t local_port,
+                                                      uint16_t https_port, char *err_out,
+                                                      size_t err_cap, char *help_out,
+                                                      size_t help_cap) {
+    if (help_out && help_cap) help_out[0] = '\0';
+    funnel_port_t state;
+    const char *error = NULL;
+    if (!ts_bin || !ts_bin[0] || !timeout_bin) error = "The tailscale command was not found.";
+    else if (!dns || !dns[0]) error = "This computer has no Tailscale name yet.";
+    else if (!funnel_port_state(ts_bin, dns, local_port, https_port, &state))
+        error = "Could not read the Tailscale setup.";
+    else if (state.taken)
+        error = "Port 8443 is already used by another Tailscale Serve or Funnel setup.";
+    if (error) {
+        if (err_out && err_cap) snprintf(err_out, err_cap, "%s", error);
+        return -1;
+    }
+
+    char https_arg[32], target_arg[64];
+    snprintf(https_arg, sizeof(https_arg), "--https=%u", (unsigned)https_port);
+    snprintf(target_arg, sizeof(target_arg), "http://127.0.0.1:%u", (unsigned)local_port);
+    /* When Funnel is not switched on, the command prints where to do that and
+     * may then wait for the click: `timeout` ends the wait and keeps the text. */
+    const char *argv[] = { timeout_bin, "4", ts_bin, "funnel", "--bg", https_arg, target_arg, NULL };
+    char *out = NULL;
+    size_t out_len = 0;
+    (void)run_cmd_capture(argv, true, &out, &out_len, 8192);
+
+    if (funnel_port_state(ts_bin, dns, local_port, https_port, &state) && state.published) {
+        free(out);
+        return 0;
+    }
+    bool help = help_out && help_cap &&
+                (copy_address(out, "https://login.tailscale.com/", help_out, help_cap) ||
+                 copy_address(out, "https://tailscale.com/", help_out, help_cap));
+    if (err_out && err_cap) {
+        snprintf(err_out, err_cap, "%s",
+                 help ? "Funnel is not switched on for your tailnet yet."
+                      : "Tailscale did not publish the link. Run `tailscale funnel status` to see why.");
+    }
+    free(out);
+    return -1;
+}
+
+int tr_tailscale_funnel_start(const char *dns, uint16_t local_port, uint16_t https_port,
+                              char *err_out, size_t err_cap, char *help_out, size_t help_cap) {
+    char ts_bin[PATH_MAX];
+    const char *timeout_bin = access("/usr/bin/timeout", X_OK) == 0 ? "/usr/bin/timeout"
+                              : access("/bin/timeout", X_OK) == 0   ? "/bin/timeout"
+                                                                    : NULL;
+    return tr_tailscale_funnel_start_with_bin(
+        resolve_trusted_tailscale_bin(ts_bin, sizeof(ts_bin)) ? ts_bin : NULL, timeout_bin, dns,
+        local_port, https_port, err_out, err_cap, help_out, help_cap);
+}
+
+int tr_tailscale_funnel_stop(uint16_t https_port) {
+    char https_arg[32];
+    snprintf(https_arg, sizeof(https_arg), "--https=%u", (unsigned)https_port);
+    char ts_bin[PATH_MAX];
+    if (!resolve_trusted_tailscale_bin(ts_bin, sizeof(ts_bin))) return -1;
+    const char *argv[] = { ts_bin, "funnel", https_arg, "off", NULL };
+    return run_cmd_capture(argv, false, NULL, NULL, 4096) == 0 ? 0 : -1;
+}
+
 static bool ts_trimmed_bounds(const char *s, const char **start_out, size_t *len_out) {
     if (!s) return false;
     while (*s == ' ' || *s == '\t' || *s == '\r' || *s == '\n') ++s;

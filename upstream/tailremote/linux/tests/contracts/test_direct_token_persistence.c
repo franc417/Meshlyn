@@ -54,6 +54,10 @@ bool tr_host_refresh_tailscale_state(tr_host_t *host, bool force) { (void)host; 
 void tr_host_teardown_session_resources(tr_session_t *s) { (void)s; }
 void tr_host_peers_cancel(tr_host_t *host) { (void)host; }
 void tr_host_peers_stop(tr_host_t *host) { (void)host; }
+tr_public_t *tr_public_create(void) { return NULL; }
+void tr_public_destroy(tr_public_t *p) { (void)p; }
+void tr_host_public_sync(tr_host_t *host, bool now) { (void)host; (void)now; }
+void tr_host_public_stop(tr_host_t *host) { (void)host; }
 
 const char *tr_update_platform_key(void) { return NULL; }
 bool tr_update_launch_terminal(const char *v, const char *u, const char *s) {

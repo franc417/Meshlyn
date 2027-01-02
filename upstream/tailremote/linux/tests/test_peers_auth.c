@@ -2,6 +2,7 @@
 #include "host/tr_tailscale_proxy_peer.h"
 #include "tr_json.h"
 #include "tr_settings.h"
+#include "host/tr_host_term.h"
 #include "wol/tr_wol.h"
 
 #undef NDEBUG
@@ -111,6 +112,7 @@ void tr_host_handle_upload(tr_host_t *h, tailhttp_conn_t *c, const tailhttp_req_
 typedef struct {
     int status;
     int discovery_complete;
+    char head[2048];
     char body[4096];
 } http_reply_t;
 
@@ -152,6 +154,7 @@ static http_reply_t send_http(uint16_t port, const char *raw_req) {
     if (sp) rep.status = atoi(sp + 1);
     char *sep = strstr(buf, "\r\n\r\n");
     if (sep) {
+        snprintf(rep.head, sizeof(rep.head), "%.*s", (int)(sep - buf), buf);
         snprintf(rep.body, sizeof(rep.body), "%s", sep + 4);
     }
     return rep;
@@ -217,6 +220,283 @@ static void *concurrent_peers(void *arg) {
     assert(strcmp(tr_jv_str(tr_jv_get(studio, "lastSeen"), ""), call->last_seen) == 0);
     tr_json_free(json);
     return NULL;
+}
+
+/* The laptop link: what a stranger coming through Funnel can reach. */
+static void write_page(const char *dir, const char *name, const char *text) {
+    char path[600];
+    snprintf(path, sizeof(path), "%s/%s", dir, name);
+    FILE *f = fopen(path, "w");
+    assert(f != NULL && fputs(text, f) >= 0 && fclose(f) == 0);
+}
+
+/* A request as tailscaled forwards it from the internet. */
+static http_reply_t from_internet(uint16_t port, const char *method, const char *path,
+                                  const char *extra, const char *body) {
+    char req[2048];
+    snprintf(req, sizeof(req),
+             "%s %s HTTP/1.1\r\nHost: linux.ts.net:8443\r\nX-Forwarded-For: 203.0.113.7\r\n"
+             "Tailscale-Funnel-Request: ?1\r\n%sContent-Length: %zu\r\nConnection: close\r\n\r\n%s",
+             method, path, extra, strlen(body), body);
+    return send_http(port, req);
+}
+
+#define ORIGIN "Origin: https://linux.ts.net:8443\r\n"
+
+static http_reply_t local_call(tr_host_t *host, uint16_t port, const char *method,
+                               const char *path, const char *body) {
+    char req[1024];
+    snprintf(req, sizeof(req),
+             "%s %s HTTP/1.1\r\nHost: 127.0.0.1:%u\r\nX-TailRemote-Local: %s\r\n"
+             "Content-Length: %zu\r\nConnection: close\r\n\r\n%s",
+             method, path, (unsigned)port, host->local_key, strlen(body), body);
+    return send_http(port, req);
+}
+
+static void take_code(tr_host_t *host, uint16_t port, char *code, size_t cap) {
+    http_reply_t r = local_call(host, port, "POST", "/api/public/code", "");
+    assert(r.status == 200);
+    tr_jv_t *json = tr_json_parse(r.body, strlen(r.body));
+    snprintf(code, cap, "%s", tr_jv_str(tr_jv_get(json, "code"), ""));
+    assert(strlen(code) == 9 && code[4] == '-');
+    tr_json_free(json);
+}
+
+/* Signs in and returns the Cookie header for it. */
+static void sign_in(uint16_t public_port, const char *code, char *cookie, size_t cap) {
+    char body[64];
+    snprintf(body, sizeof(body), "{\"code\":\"%s\"}", code);
+    http_reply_t r = from_internet(public_port, "POST", "/api/signin", ORIGIN, body);
+    assert(r.status == 200);
+    const char *set = strstr(r.head, "Set-Cookie: __Host-meshlyn=");
+    assert(set != NULL);
+    assert(strstr(set, "; Path=/; Secure; HttpOnly; SameSite=Strict") != NULL);
+    set += strlen("Set-Cookie: ");
+    snprintf(cookie, cap, "Cookie: %.*s\r\n", (int)strcspn(set, ";"), set);
+}
+
+/* Ending a sign-in cuts off its open terminal screen. The shell is refused to
+ * root, so this runs for ordinary users, as in CI. */
+static void check_screen_is_cut_off(tr_host_t *host, uint16_t main_port, uint16_t port,
+                                    const char *cookie) {
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+    assert(fd >= 0 && inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr) == 1);
+    assert(connect(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0);
+    struct timeval wait = {.tv_sec = 5, .tv_usec = 0};
+    assert(setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof(wait)) == 0);
+    char req[1024];
+    int n = snprintf(req, sizeof(req),
+                     "GET /api/terminal?cols=80&rows=24 HTTP/1.1\r\nHost: linux.ts.net:8443\r\n"
+                     "X-Forwarded-For: 203.0.113.7\r\nTailscale-Funnel-Request: ?1\r\n"
+                     "%s" ORIGIN "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+                     "Sec-WebSocket-Version: 13\r\n"
+                     "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n",
+                     cookie);
+    assert(write(fd, req, (size_t)n) == n);
+
+    char seen[65536];
+    size_t total = 0;
+    while (total + 1 < sizeof(seen) && !memmem(seen, total, "hello", 5)) {
+        ssize_t got = read(fd, seen + total, sizeof(seen) - 1 - total);
+        assert(got > 0);
+        total += (size_t)got;
+    }
+    assert(strncmp(seen, "HTTP/1.1 101", 12) == 0);
+
+    http_reply_t r = local_call(host, main_port, "GET", "/api/public", "");
+    tr_jv_t *json = tr_json_parse(r.body, strlen(r.body));
+    int64_t id = tr_jv_i64(tr_jv_get(tr_jv_at(tr_jv_get(json, "sessions"), 0), "id"), 0);
+    tr_json_free(json);
+    char path[64];
+    snprintf(path, sizeof(path), "/api/public/sessions/%lld", (long long)id);
+    assert(local_call(host, main_port, "DELETE", path, "").status == 200);
+
+    total = 0;
+    bool told = false, closed = false;
+    while (!closed) {
+        ssize_t got = read(fd, seen + total, sizeof(seen) - total);
+        if (got <= 0) {
+            closed = got == 0;
+            assert(closed);
+            break;
+        }
+        total += (size_t)got;
+        if (memmem(seen, total, "signed-out", 10)) told = true;
+        if (total > sizeof(seen) / 2) total = 0; /* only the news matters */
+    }
+    assert(told && closed);
+    close(fd);
+}
+
+static void test_public_link(tr_host_t *host, uint16_t main_port, const char *dir) {
+    write_page(dir, "signin.html", "<title>sign in</title>");
+    write_page(dir, "terminal.html", "<title>the terminal</title>");
+    write_page(dir, "index.html", "<title>the desktop</title>");
+    snprintf(host->web_dir, sizeof(host->web_dir), "%s", dir);
+    snprintf(host->ts.dns, sizeof(host->ts.dns), "linux.ts.net");
+    host->terminals = tr_terminals_create();
+    host->public_auth = tr_public_create();
+    pthread_mutex_init(&host->public_mu, NULL);
+    host->public_enabled = true;
+    host->public_published = true; /* as if Funnel had published it */
+    host->public_http = tr_host_start_public_listener(host, 0);
+    assert(host->public_http != NULL);
+    uint16_t port = tailhttp_port(host->public_http);
+    host->public_port = port;
+
+    /* A stranger sees the sign-in page and nothing else. */
+    http_reply_t r = from_internet(port, "GET", "/", "", "");
+    assert(r.status == 200 && strstr(r.body, "sign in") != NULL);
+    assert(strstr(r.head, "Content-Security-Policy: default-src 'none'") != NULL);
+    assert(strstr(r.head, "X-Frame-Options: DENY") != NULL);
+    assert(from_internet(port, "GET", "/index.html", "", "").status == 404);
+    assert(from_internet(port, "GET", "/api/status", "", "").status == 404);
+    assert(from_internet(port, "GET", "/api/peers", "", "").status == 404);
+    assert(from_internet(port, "GET", "/api/public", "", "").status == 404);
+    assert(from_internet(port, "POST", "/api/public/code", ORIGIN, "").status == 404);
+    assert(from_internet(port, "GET", "/api/signin", "", "").status == 401);
+    assert(from_internet(port, "GET", "/api/terminal/sessions", "", "").status == 401);
+    assert(from_internet(port, "GET", "/api/terminal", ORIGIN, "").status == 401);
+    r = from_internet(port, "GET", "/terminal", "", "");
+    assert(r.status == 302 && strstr(r.head, "Location: /\r\n") != NULL);
+    assert(from_internet(port, "GET", "/terminal.html", "", "").status == 302);
+    assert(from_internet(port, "GET", "/vendor/xterm/xterm.css", "", "").status == 404);
+    assert(from_internet(port, "GET", "/signin/../index.html", "", "").status != 200);
+    assert(from_internet(port, "GET", "/api/signin", "Cookie: __Host-meshlyn=nonsense\r\n", "")
+               .status == 401);
+
+    /* Wrong name, a missing caller address, or not from tailscaled. */
+    char req[1024];
+    snprintf(req, sizeof(req),
+             "GET / HTTP/1.1\r\nHost: other.ts.net:8443\r\nX-Forwarded-For: 203.0.113.7\r\n"
+             "Tailscale-Funnel-Request: ?1\r\nConnection: close\r\n\r\n");
+    assert(send_http(port, req).status == 403);
+    snprintf(req, sizeof(req),
+             "GET / HTTP/1.1\r\nHost: linux.ts.net:8443\r\n"
+             "Tailscale-Funnel-Request: ?1\r\nConnection: close\r\n\r\n");
+    assert(send_http(port, req).status == 403);
+    g_trusted_proxy = false;
+    assert(from_internet(port, "GET", "/", "", "").status == 403);
+    g_trusted_proxy = true;
+
+    /* The private listener still refuses anything from Funnel. */
+    assert(from_internet(main_port, "GET", "/", "", "").status == 403);
+
+    /* A code works once, from our own page only. */
+    char code[16], cookie[160];
+    take_code(host, main_port, code, sizeof(code));
+    char body[64];
+    snprintf(body, sizeof(body), "{\"code\":\"%s\"}", code);
+    assert(from_internet(port, "POST", "/api/signin", "", body).status == 403);
+    assert(from_internet(port, "POST", "/api/signin", "Origin: https://evil.example\r\n", body)
+               .status == 403);
+    assert(from_internet(port, "POST", "/api/signin", ORIGIN, "{\"code\":\"AAAA-AAAA\"}").status ==
+           401);
+    sign_in(port, code, cookie, sizeof(cookie));
+    assert(from_internet(port, "POST", "/api/signin", ORIGIN, body).status == 401);
+
+    /* Signed in: the terminal, and still none of the desktop. */
+    r = from_internet(port, "GET", "/api/signin", cookie, "");
+    assert(r.status == 200 && strstr(r.body, "\"leftSec\":") != NULL);
+    r = from_internet(port, "GET", "/", cookie, "");
+    assert(r.status == 302 && strstr(r.head, "Location: /terminal\r\n") != NULL);
+    r = from_internet(port, "GET", "/terminal", cookie, "");
+    assert(r.status == 200 && strstr(r.body, "the terminal") != NULL);
+    assert(strstr(r.head, "wss://linux.ts.net:8443") != NULL);
+    assert(from_internet(port, "GET", "/index.html", cookie, "").status == 404);
+    assert(from_internet(port, "GET", "/api/status", cookie, "").status == 404);
+    assert(from_internet(port, "GET", "/api/public", cookie, "").status == 404);
+    assert(from_internet(port, "GET", "/api/terminal/sessions", cookie, "").status ==
+           (geteuid() == 0 ? 403 : 200));
+    assert(from_internet(port, "GET", "/api/terminal",
+                         "Origin: https://evil.example\r\n", "").status == 401);
+    assert(from_internet(port, "DELETE", "/api/terminal/sessions/x", cookie, "").status == 403);
+
+    /* The owner sees the sign-in and can end it. */
+    r = local_call(host, main_port, "GET", "/api/public", "");
+    assert(r.status == 200 && strstr(r.body, "\"published\":true") != NULL);
+    assert(strstr(r.body, "\"url\":\"https://linux.ts.net:8443/\"") != NULL);
+    assert(strstr(r.body, "\"ip\":\"203.0.113.7\"") != NULL);
+    tr_jv_t *json = tr_json_parse(r.body, strlen(r.body));
+    int64_t id = tr_jv_i64(tr_jv_get(tr_jv_at(tr_jv_get(json, "sessions"), 0), "id"), 0);
+    tr_json_free(json);
+    assert(id > 0);
+    char path[64];
+    snprintf(path, sizeof(path), "/api/public/sessions/%lld", (long long)id);
+    assert(local_call(host, main_port, "DELETE", path, "").status == 200);
+    assert(from_internet(port, "GET", "/api/signin", cookie, "").status == 401);
+
+    /* Signing out from the browser itself. */
+    take_code(host, main_port, code, sizeof(code));
+    sign_in(port, code, cookie, sizeof(cookie));
+    char headers[256];
+    snprintf(headers, sizeof(headers), "%s%s", cookie, ORIGIN);
+    r = from_internet(port, "DELETE", "/api/signin", headers, "");
+    assert(r.status == 200 && strstr(r.head, "Max-Age=0") != NULL);
+    assert(from_internet(port, "GET", "/api/signin", cookie, "").status == 401);
+
+    /* On the tailnet the same link knows its people, without a code. */
+    snprintf(req, sizeof(req),
+             "GET /api/public HTTP/1.1\r\nHost: linux.ts.net:8443\r\n"
+             "X-Forwarded-For: 100.64.0.99\r\nTailscale-User-Login: owner@example.com\r\n"
+             "Connection: close\r\n\r\n");
+    assert(send_http(port, req).status == 200);
+    snprintf(req, sizeof(req),
+             "GET /api/public HTTP/1.1\r\nHost: linux.ts.net:8443\r\n"
+             "X-Forwarded-For: 100.64.0.99\r\nTailscale-User-Login: someone@else.com\r\n"
+             "Connection: close\r\n\r\n");
+    assert(send_http(port, req).status == 403);
+    /* A page elsewhere cannot make the owner's browser ask for a code. */
+    snprintf(req, sizeof(req),
+             "POST /api/public/code HTTP/1.1\r\nHost: linux.ts.net:8443\r\n"
+             "X-Forwarded-For: 100.64.0.99\r\nTailscale-User-Login: owner@example.com\r\n"
+             "Origin: https://evil.example\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    assert(send_http(port, req).status == 403);
+    snprintf(req, sizeof(req),
+             "POST /api/public/code HTTP/1.1\r\nHost: linux.ts.net:8443\r\n"
+             "X-Forwarded-For: 100.64.0.99\r\nTailscale-User-Login: owner@example.com\r\n"
+             "Content-Length: 0\r\nConnection: close\r\n\r\n");
+    assert(send_http(port, req).status == 403);
+
+    if (geteuid() != 0) {
+        take_code(host, main_port, code, sizeof(code));
+        sign_in(port, code, cookie, sizeof(cookie));
+        check_screen_is_cut_off(host, main_port, port, cookie);
+        assert(from_internet(port, "GET", "/api/signin", cookie, "").status == 401);
+    }
+
+    /* Guessing is slowed down after a few tries. */
+    int last = 0;
+    for (int i = 0; i < 8; ++i)
+        last = from_internet(port, "POST", "/api/signin", ORIGIN, "{\"code\":\"BBBB-BBBB\"}").status;
+    assert(last == 429);
+
+    /* Turned off: nothing answers the internet, and sign-ins are gone. */
+    host->public_published = false; /* so no tailscale command runs here */
+    r = local_call(host, main_port, "POST", "/api/public", "{\"enabled\":false}");
+    assert(r.status == 200 && strstr(r.body, "\"enabled\":false") != NULL);
+    assert(strstr(r.body, "\"sessions\":[]") != NULL);
+    assert(host->public_http == NULL);
+    assert(local_call(host, main_port, "POST", "/api/public/code", "").status == 409);
+
+    tr_terminals_shutdown(host->terminals);
+    tr_terminals_destroy(host->terminals);
+    host->terminals = NULL;
+    tr_public_destroy(host->public_auth);
+    host->public_auth = NULL;
+    pthread_mutex_destroy(&host->public_mu);
+    char file[600];
+    snprintf(file, sizeof(file), "%s/signin.html", dir);
+    (void)unlink(file);
+    snprintf(file, sizeof(file), "%s/terminal.html", dir);
+    (void)unlink(file);
+    snprintf(file, sizeof(file), "%s/index.html", dir);
+    (void)unlink(file);
+    printf("laptop link: sign-in, limits and refusals pass\n");
 }
 
 int main(void) {
@@ -574,6 +854,8 @@ int main(void) {
              (unsigned)direct_port, host->direct_token, (unsigned)direct_port);
     r = send_http(direct_port, req);
     assert(r.status == 403 && strstr(r.body, "Tailscale") != NULL);
+
+    test_public_link(host, main_port, dir);
 
     tr_host_peers_stop(host);
     for (size_t i = 0; i < host->ts.peer_count; ++i) {

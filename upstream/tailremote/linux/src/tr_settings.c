@@ -553,6 +553,31 @@ bool tr_settings_save_share_tab_is_direct(bool is_direct) {
     return ok;
 }
 
+bool tr_settings_load_public(void) {
+    tr_jv_t *root = read_settings_doc();
+    bool enabled = tr_jv_bool(tr_jv_get(root, "publicAccess"), false);
+    tr_json_free(root);
+    return enabled;
+}
+
+bool tr_settings_save_public(bool enabled) {
+    char path[PATH_MAX];
+    if (!tr_settings_path(path, sizeof(path))) return false;
+    int lock_fd = tr_settings_lock_acquire(path);
+    if (lock_fd < 0) return false;
+    tr_jv_t *root = read_settings_doc();
+    tr_jb_t jb;
+    tr_jb_init(&jb, 512);
+    tr_jb_obj_begin(&jb);
+    copy_other_root_keys(&jb, root, "publicAccess", NULL);
+    tr_jb_kv_bool(&jb, "publicAccess", enabled);
+    tr_jb_obj_end(&jb);
+    tr_json_free(root);
+    bool ok = write_jb_atomic_locked(path, &jb);
+    tr_settings_lock_release(lock_fd);
+    return ok;
+}
+
 bool tr_settings_login_is_allowed(const char *login) {
     if (!login || !login[0]) return false;
     char dir[PATH_MAX], path[PATH_MAX + 32];

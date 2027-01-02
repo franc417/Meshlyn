@@ -196,6 +196,10 @@ Run the terminal page's tests with Node 22 or newer:
 node --test upstream/tailremote/tests/terminal-ui.test.mjs
 ```
 
+## Laptop link (in progress)
+
+A browser without Tailscale will be able to open the terminal at `https://<computer>.<tailnet>.ts.net:8443/`, using a one-time code from your phone. The computer's side is built and tested: one-time codes, 12-hour sign-ins kept in memory, Tailscale Funnel on a listener of its own, and nothing but the sign-in page for anyone without a code. The sign-in page and the buttons to turn it on come next, so there is nothing to use yet.
+
 ## Legacy functionality to preserve
 
 The original Tailscale-SSH source was audited separately. Important candidates include:

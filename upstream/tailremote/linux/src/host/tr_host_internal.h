@@ -1,6 +1,7 @@
 #pragma once
 
 #include "tr_host.h"
+#include "tr_host_public.h"
 #include "tr_capture_fit.h"
 #include "tr_vdisp_state.h"
 #include "tr_update.h"
@@ -169,6 +170,17 @@ struct tr_host {
     pthread_cond_t reaper_cv;
     bool reaper_stop;
     atomic_bool update_stop;
+
+    /* The link for browsers without Tailscale (tr_host_public.c). */
+    tr_public_t *public_auth;
+    pthread_mutex_t public_mu;        /* one change to the link at a time */
+    tailhttp_server_t *public_http;   /* what Funnel forwards to; under public_mu */
+    uint16_t public_port;             /* of public_http; this and below under mu */
+    bool public_enabled;              /* the owner's setting */
+    bool public_published;
+    char public_error[256];
+    char public_help[256];            /* where Funnel is switched on, if needed */
+    uint64_t public_retry_ms;
 };
 
 /* tr_host.c */
@@ -194,6 +206,14 @@ bool tr_host_is_local_request(const tr_host_t *host, const tailhttp_req_t *req, 
 tailhttp_server_t *tr_host_start_direct_listener(tr_host_t *host, uint16_t port);
 void tr_host_sync_direct_mdns(tr_host_t *host);
 int tr_host_start_http(tr_host_t *host);
+
+/* tr_host_http.c: the listener Funnel forwards to, on 127.0.0.1. */
+tailhttp_server_t *tr_host_start_public_listener(tr_host_t *host, uint16_t port);
+
+/* tr_host_public.c: bring the link in line with the setting. `now` skips the
+ * wait after a failed attempt. */
+void tr_host_public_sync(tr_host_t *host, bool now);
+void tr_host_public_stop(tr_host_t *host);
 
 /* tr_host_status.c */
 void tr_host_write_display_json(tr_jb_t *jb, const tr_display_t *d, bool hdr, tr_capture_backend_t backend);

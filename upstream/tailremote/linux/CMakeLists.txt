@@ -139,6 +139,7 @@ set(TR_LINUX_SOURCES
   src/host/tr_host_tailscale.c
   src/host/tr_host_http.c
   src/host/tr_host_term.c
+  src/host/tr_host_public.c
   src/host/tr_tailscale_proxy_peer.c
   src/host/tr_host_status.c
   src/host/tr_host_display.c
@@ -626,6 +627,7 @@ if(BUILD_TESTING)
     tests/test_peers_auth.c
     src/host/tr_host_http.c
     src/host/tr_host_term.c
+    src/host/tr_host_public.c
     src/host/tr_host_peers.c
     src/host/tr_host_status.c
     src/mdns/tr_mdns.c

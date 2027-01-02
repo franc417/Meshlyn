@@ -562,7 +562,8 @@ static unsigned query_size(const tailhttp_req_t *req, const char *key, unsigned 
 }
 
 void tr_terminals_attach(tr_terminals_t *t, tailhttp_conn_t *conn,
-                         const tailhttp_req_t *req, const char *who) {
+                         const tailhttp_req_t *req, const char *who,
+                         tr_terminals_allowed_cb allowed, void *ctx) {
     if (!t) {
         tailhttp_send_error(conn, 404, "Terminal unavailable.", NULL, false);
         return;
@@ -659,6 +660,10 @@ void tr_terminals_attach(tr_terminals_t *t, tailhttp_conn_t *conn,
         int exit_code = s->exit_code;
         pthread_mutex_unlock(&t->mu);
         if (stopping) break;
+        if (allowed && !allowed(ctx)) {
+            ws_send_text(l.fd, "{\"type\":\"signed-out\"}");
+            break;
+        }
         if (replaced) {
             ws_send_text(l.fd, "{\"type\":\"taken\"}");
             break;

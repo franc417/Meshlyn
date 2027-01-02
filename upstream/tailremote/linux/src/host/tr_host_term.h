@@ -14,9 +14,13 @@ void tr_terminals_shutdown(tr_terminals_t *t);
 void tr_terminals_destroy(tr_terminals_t *t);
 
 /* The three routes. The caller has already authorised the request (and, for
- * attach, checked its Origin); `who` names the person for the log. */
+ * attach, checked its Origin); `who` names the person for the log. `allowed`
+ * may be NULL; else the screen is cut off as soon as it returns false (a sign-in
+ * that has ended), and the shell keeps running. */
+typedef bool (*tr_terminals_allowed_cb)(void *ctx);
 void tr_terminals_attach(tr_terminals_t *t, tailhttp_conn_t *conn,
-                         const tailhttp_req_t *req, const char *who);
+                         const tailhttp_req_t *req, const char *who,
+                         tr_terminals_allowed_cb allowed, void *ctx);
 void tr_terminals_list(tr_terminals_t *t, tailhttp_conn_t *conn);
 void tr_terminals_kill(tr_terminals_t *t, tailhttp_conn_t *conn, const char *id,
                        const char *who);

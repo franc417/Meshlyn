@@ -47,6 +47,10 @@ bool tr_settings_save_direct(const tr_direct_settings_t *cfg);
 bool tr_settings_load_share_tab_is_direct(void);
 bool tr_settings_save_share_tab_is_direct(bool is_direct);
 
+/* Whether the owner has turned on the link for browsers without Tailscale. */
+bool tr_settings_load_public(void);
+bool tr_settings_save_public(bool enabled);
+
 /* True if <config>/allowed-users names this Tailscale login (one per line). */
 bool tr_settings_login_is_allowed(const char *login);
 
